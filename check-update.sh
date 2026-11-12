@@ -30,7 +30,7 @@ print_usage() {
     echo "  -t, --build-type      Build type: dependency or component (default: component)"
     echo "  -p, --packages        Only check specified packages (comma-separated list)"
     echo "  -u, --update          Update package version when checksum changes"
-    echo "  --local               Use local mode. Packages listed in local.json (field 'packages') are"
+    echo "  --local               Use local mode. Packages listed in custom.json (field 'local') are"
     echo "                        checked by local directory checksum; other packages fetch their"
     echo "                        version from GitHub tag (when --local is not set, all packages"
     echo "                        fetch their version from GitHub tag)"
@@ -62,21 +62,21 @@ is_module_enabled() {
     return 0
 }
 
-# local.json 文件路径：定义需要本地构建（本地模式）的模块列表
-# 结构示例：{ "packages": ["pkg1", "pkg2"] }
-# 可通过环境变量 LOCAL_JSON 覆盖默认路径
-LOCAL_JSON="${LOCAL_JSON:-local.json}"
+# custom.json 文件路径：local 字段定义需要本地构建（本地模式）的模块列表
+# 结构示例：{ "local": ["pkg1", "pkg2"] }
+# 可通过环境变量 CUSTOM_JSON 覆盖默认路径
+CUSTOM_JSON="${CUSTOM_JSON:-custom.json}"
 
-# 判断模块是否在 local.json 的 packages 列表中
+# 判断模块是否在 custom.json 的 local 列表中
 # 参数: $1 - 模块名
 # 返回: 0=在列表中, 1=不在列表中
 is_in_local_list() {
     local pkg="$1"
-    if [ ! -f "$LOCAL_JSON" ]; then
+    if [ ! -f "$CUSTOM_JSON" ]; then
         return 1
     fi
     local found
-    found=$(jq -r --arg pkg "$pkg" '(.packages // []) | any(. == $pkg)' "$LOCAL_JSON" 2>/dev/null)
+    found=$(jq -r --arg pkg "$pkg" '(.local // []) | any(. == $pkg)' "$CUSTOM_JSON" 2>/dev/null)
     if [ "$found" = "true" ]; then
         return 0
     fi
@@ -84,7 +84,7 @@ is_in_local_list() {
 }
 
 # 判断模块是否使用本地模式
-# 本地模式条件：启用了 --local 选项，且模块在 local.json 的列表中
+# 本地模式条件：启用了 --local 选项，且模块在 custom.json 的 local 列表中
 # 参数: $1 - 模块名
 # 返回: 0=使用本地模式, 1=使用远程(github)模式
 is_local_package() {
@@ -564,7 +564,7 @@ check_package_dirty() {
         # dependency: 类型为 exec / docker / frontend
         case "$package_type" in
             exec|frontend|docker)
-                # 使用本地模式的条件：启用了 --local 且模块在 local.json 列表中；
+                # 使用本地模式的条件：启用了 --local 且模块在 custom.json 的 local 列表中；
                 # 否则（未启用 --local，或模块不在列表中）一律从 GitHub 获取最新版本（tag）
                 if is_local_package "$package_name"; then
                     # 本地模式：通过本地目录checksum检测版本变化

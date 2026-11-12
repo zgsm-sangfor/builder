@@ -92,7 +92,7 @@
 #                       上传方式是，使用docker login登录（使用环境相关参数），然后docker push推送
 #                       注意：仅对docker类型生效，exec/frontend类型跳过此步骤
 #
-#   --local             本地构建模式。从local.json的packages字段读取需要本地构建的模块列表：
+#   --local             本地构建模式。从custom.json的local字段读取需要本地构建的模块列表：
 #                       列表内的模块使用本地源码构建（.build），列表外的模块从GitHub获取编译
 #                       结果（.pull）。未指定该选项时，所有模块均从GitHub获取（.pull）。
 #
@@ -107,8 +107,8 @@ usage() {
     echo "Usage: build-depends.sh [OPTIONS] [ACTIONS]"
     echo "Options:"
     echo "  -p, --packages <PACKAGES>    Package list (comma-separated, e.g., \"pkg1\", \"pkg1,pkg2,pkg3\")"
-    echo "  --local       Use local build mode. Only packages listed in local.json"
-    echo "                (field 'packages') are built locally from source (.build);"
+    echo "  --local       Use local build mode. Only packages listed in custom.json"
+    echo "                (field 'local') are built locally from source (.build);"
     echo "                other packages are fetched remotely from GitHub (.pull)"
     echo "  -h, --help    Help information"
     echo "Actions:"
@@ -254,21 +254,21 @@ while true; do
     esac
 done
 
-# local.json 文件路径：定义需要本地构建（本地模式）的模块列表
-# 结构示例：{ "packages": ["pkg1", "pkg2"] }
-# 可通过环境变量 LOCAL_JSON 覆盖默认路径
-LOCAL_JSON="${LOCAL_JSON:-local.json}"
+# custom.json 文件路径：local 字段定义需要本地构建（本地模式）的模块列表
+# 结构示例：{ "local": ["pkg1", "pkg2"] }
+# 可通过环境变量 CUSTOM_JSON 覆盖默认路径
+CUSTOM_JSON="${CUSTOM_JSON:-custom.json}"
 
-# 判断模块是否在 local.json 的 packages 列表中
+# 判断模块是否在 custom.json 的 local 列表中
 # 参数: $1 - 模块名
 # 返回: 0=在列表中, 1=不在列表中
 is_in_local_list() {
     local pkg="$1"
-    if [ ! -f "$LOCAL_JSON" ]; then
+    if [ ! -f "$CUSTOM_JSON" ]; then
         return 1
     fi
     local found
-    found=$(jq -r --arg pkg "$pkg" '(.packages // []) | any(. == $pkg)' "$LOCAL_JSON" 2>/dev/null)
+    found=$(jq -r --arg pkg "$pkg" '(.local // []) | any(. == $pkg)' "$CUSTOM_JSON" 2>/dev/null)
     if [ "$found" = "true" ]; then
         return 0
     fi
@@ -276,7 +276,7 @@ is_in_local_list() {
 }
 
 # 判断模块是否使用本地模式
-# 本地模式条件：启用了 --local 选项，且模块在 local.json 的列表中
+# 本地模式条件：启用了 --local 选项，且模块在 custom.json 的 local 列表中
 # 参数: $1 - 模块名
 # 返回: 0=使用本地模式, 1=使用远程(github)模式
 is_local_package() {

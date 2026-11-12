@@ -26,8 +26,8 @@
       "file_count": 0
     },
     "costrict-admin-backend": {
-      "version": "1.0.122",
-      "checksum": "ef6de75ec9ef3050541dc2ed4a44e6f7bdfd5b3092a61c93113d68cdaa6316d3",
+      "version": "1.0.123",
+      "checksum": "18c186a06f0a3a130a77c2520bc25ccdf291e99bdaad31da02644f527c25ec17",
       "file_count": 4
     },
     "costrict-admin-frontend": {
@@ -166,8 +166,8 @@
       "file_count": 4
     },
     "costrict-system": {
-      "version": "1.0.304",
-      "checksum": "50046cedabc60aa0e51613a520fa12699c30a2c39f01d371d2ab171921700779",
+      "version": "1.0.306",
+      "checksum": "1a9733b9d8c706683edf04e7febed97d4c876cf62ae45dc6fa80fec0ffa78699",
       "file_count": 1
     },
     "costrict-license-sdk": {
@@ -241,8 +241,8 @@
       "file_count": 8
     },
     "license-manager": {
-      "version": "1.0.14",
-      "checksum": "51743f4f22a57e6fd4ef0b3c36008148be76de1ccca7d1279e77919ff639136c",
+      "version": "1.0.15",
+      "checksum": "0c38cae1572ff76f632d3965c109774dc9bbbcfd5283d9e497b4b5735acabca7",
       "file_count": 8
     },
     "costrict-web": {

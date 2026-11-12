@@ -1,7 +1,7 @@
 {
   "name": "license-manager",
   "type": "docker",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "repo": "zgsm",
   "path": "../deploy/license",
   "tag": "v{{.version}}",

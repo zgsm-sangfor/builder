@@ -24,13 +24,15 @@ set -e
 # build-costrict.sh支持以下可选参数：
 #   --update [target]      检测 dependency 包变更并更新版本号（Step 1），默认不执行
 #                          target 为逗号分隔的包名列表（如 "casdoor,chat-rag"），或下列值之一：
-#                            all  - 检测并递增所有 enabled 依赖包
-#                            auto - 同 all（自动检测变更并递增）
+#                            all    - 检测并递增所有 enabled 依赖包
+#                            auto   - 同 all（自动检测变更并递增）
+#                            custom - 读取 custom.json 的 update 字段作为包名列表
 #                          省略 target（仅 --update）等同于 all
 #   --build <target>       指定要构建的依赖包列表（Step 2），传给 build-depends.sh 的 --packages 选项
 #                          target 为逗号分隔的包名列表（如 "casdoor,chat-rag"），或下列值之一：
-#                            all  - 构建所有 enabled 依赖
-#                            auto - 自动检测需要构建的依赖（默认行为，通过 check-build.sh 检测）
+#                            all    - 构建所有 enabled 依赖
+#                            auto   - 自动检测需要构建的依赖（默认行为，通过 check-build.sh 检测）
+#                            custom - 读取 custom.json 的 build 字段作为包名列表
 #   --push <ENV>           作为 --build 的子动作，指定镜像推送的环境，会传给 build-depends.sh
 #                          构建镜像始终执行，此选项只控制是否推送。
 #                          ENV 必须指定；支持逗号分隔的环境列表或关键字：
@@ -44,8 +46,9 @@ set -e
 #   --pack <target>        指定要打包的组件包列表（Step 6），传给 build-components.sh 的 --packages 选项
 #                          （内部以 build-components.sh --clean --pack 执行 build/pack/index 完整流程）
 #                          target 为逗号分隔的包名列表（如 "firmware,costrict-system"），或下列值之一：
-#                            all  - 构建所有组件包
-#                            auto - 自动检测需要构建的组件包（默认行为，通过 check-build.sh 检测）
+#                            all    - 构建所有组件包
+#                            auto   - 自动检测需要构建的组件包（默认行为，通过 check-build.sh 检测）
+#                            custom - 读取 custom.json 的 pack 字段作为包名列表
 #   --upload <env>         作为 --pack 的子动作，指定包上传的环境，会传给 build-components.sh
 #   --version <version>    指定本次发布的 costrict-system 版本号（Step 5 中使用）
 #                          指定时，在调用 gen-manifest.sh 之后，将该版本号写入
@@ -53,8 +56,90 @@ set -e
 #                          未指定时，调用 check-update.sh 检测 costrict-system 变更并自动递增版本号
 #   --mirror              构建离线镜像包（Step 7）：调用 build-mirror.sh 构建 costrict-mirror-{arch}.tar.gz，
 #                          默认参数为 --no-images --github-first
+#
+# custom.json（默认路径可在环境变量 CUSTOM_JSON 覆盖）结构示例：
+#   {
+#     "update": ["casdoor", "chat-rag"],    # --update custom 使用
+#     "build":  ["casdoor"],                # --build  custom 使用
+#     "pack":   ["firmware"],               # --pack   custom 使用
+#     "local":  ["smc", "costrict"]         # --local 使用的本地构建模块列表
+#   }
+# custom 可与普通包名混用（如 --build custom,casdoor），最终列表为两者合并去重。
 
 source ./.env
+
+# custom.json 文件路径：定义 update/build/pack 各自的目标包列表（custom 标记），
+# 以及 --local 模式下需要本地构建的模块列表（local 字段）
+# 可通过环境变量 CUSTOM_JSON 覆盖默认路径
+CUSTOM_JSON="${CUSTOM_JSON:-custom.json}"
+
+# 读取 custom.json 中指定字段的包名列表（数组 -> 逗号分隔字符串）
+# 参数: $1 - 字段名（update/build/pack/local）
+# 返回: 0=读取成功（可能为空串）, 1=文件不存在
+custom_packages() {
+    local field="$1"
+    if [ ! -f "$CUSTOM_JSON" ]; then
+        return 1
+    fi
+    jq -r --arg f "$field" '(.[$f] // []) | join(",")' "$CUSTOM_JSON" 2>/dev/null
+    return 0
+}
+
+# 展开 target 中的 custom 标记：
+# target 为逗号分隔的包名列表，其中 custom 会被替换为 custom.json 对应字段的包名列表，
+# 最终结果去重并保持顺序。非 custom 的 target（含 all/auto）原样返回。
+# 参数: $1 - 字段名（update/build/pack），$2 - 原始 target
+expand_custom_target() {
+    local field="$1" target="$2"
+    local -a tokens=()
+    IFS=',' read -ra tokens <<< "$target"
+
+    local has_custom=false token
+    for token in "${tokens[@]}"; do
+        if [ "$token" = "custom" ]; then
+            has_custom=true
+        fi
+    done
+    if [ "$has_custom" = false ]; then
+        echo "$target"
+        return 0
+    fi
+
+    local custom_list
+    if ! custom_list=$(custom_packages "$field"); then
+        echo "Error: '$CUSTOM_JSON' not found; cannot resolve 'custom' for $field." >&2
+        return 1
+    fi
+    if [ -z "$custom_list" ]; then
+        echo "Error: no '$field' packages defined in '$CUSTOM_JSON'; cannot resolve 'custom'." >&2
+        return 1
+    fi
+
+    # 先按出现顺序合并（custom 展开为对应字段的列表），再统一去重
+    local -a merged=() custom_tokens=() result=()
+    local pkg item seen
+    IFS=',' read -ra custom_tokens <<< "$custom_list"
+    for token in "${tokens[@]}"; do
+        if [ "$token" = "custom" ]; then
+            merged+=("${custom_tokens[@]}")
+        else
+            merged+=("$token")
+        fi
+    done
+    for pkg in "${merged[@]}"; do
+        seen=false
+        for item in "${result[@]}"; do
+            if [ "$item" = "$pkg" ]; then
+                seen=true
+                break
+            fi
+        done
+        if [ "$seen" = false ]; then
+            result+=("$pkg")
+        fi
+    done
+    (IFS=','; echo "${result[*]}")
+}
 
 # 显示帮助信息
 show_help() {
@@ -66,13 +151,16 @@ show_help() {
     echo "  --update [target]     检测依赖包(dependency)变更并更新版本号（Step 1）"
     echo "                        默认不执行 Step 1，仅当指定此选项时才执行"
     echo "                        target 为逗号分隔的包名列表（如 \"casdoor,chat-rag\"），或："
-    echo "                          all  - 检测并递增所有 enabled 依赖包"
-    echo "                          auto - 同 all（自动检测变更并递增）"
+    echo "                          all    - 检测并递增所有 enabled 依赖包"
+    echo "                          auto   - 同 all（自动检测变更并递增）"
+    echo "                          custom - 使用 ${CUSTOM_JSON} 的 update 字段作为包名列表"
     echo "                        省略 target（仅 --update）等同于 all"
     echo "  --build <target>      指定要构建的依赖包（Step 2）"
     echo "                        target 为逗号分隔的包名列表（如 \"casdoor,chat-rag\"），或："
-    echo "                          all  - 构建所有 enabled 依赖"
-    echo "                          auto - 自动检测需要构建的依赖"
+    echo "                          all    - 构建所有 enabled 依赖"
+    echo "                          auto   - 自动检测需要构建的依赖"
+    echo "                          custom - 使用 ${CUSTOM_JSON} 的 build 字段作为包名列表"
+    echo "                        custom 可与包名混用（如 \"custom,casdoor\"），结果合并去重"
     echo "                        无此选项，则无需构建依赖包"
     echo "    --push <ENV>        作为 --build 的子动作，推送镜像到指定环境 (会传递给 build-depends.sh)"
     echo "                        构建镜像始终执行，此选项只控制是否推送"
@@ -82,19 +170,20 @@ show_help() {
     echo "                        nfs       - 推送到 NFS_ENV_NAMES(${NFS_ENV_NAMES[*]})"
     echo "                        all       - 推送到所有环境（docker + DH_ENV_NAMES(${DH_ENV_NAMES[*]})"
     echo "                                                          + NFS_ENV_NAMES(${NFS_ENV_NAMES[*]})）"
-    echo "                        <custom>  - 具体环境名称，可选范围：DH_ENV_NAMES(${DH_ENV_NAMES[*]})"
+    echo "                        <env>     - 具体环境名称，可选范围：DH_ENV_NAMES(${DH_ENV_NAMES[*]})"
     echo "                                                          或 NFS_ENV_NAMES(${NFS_ENV_NAMES[*]})"
     echo "                        Examples: \"--push docker\", \"--push hub\", \"--push nfs\","
     echo "                                  \"--push test,prod\", \"--push all\", \"--push test,hub\""
     echo "    --local             启用本地构建模式，并将 --local 传递给"
     echo "                        check-update.sh（Step 1）和 build-depends.sh（Step 2）；"
-    echo "                        此时从 local.json 的 packages 字段读取需要本地构建的模块列表："
+    echo "                        此时从 ${CUSTOM_JSON} 的 local 字段读取需要本地构建的模块列表："
     echo "                        列表中的模块使用本地源码构建/检测，列表外的模块从 GitHub 获取"
     echo "                        版本列表与编译结果（未启用 --local 时，所有模块均从 GitHub 获取）"
     echo "  --pack <target>       指定要打包的组件包（Step 6）"
     echo "                        target 为逗号分隔的包名列表（如 \"firmware,costrict-system\"），或："
-    echo "                          all  - 构建所有组件包"
-    echo "                          auto - 自动检测需要构建的组件包"
+    echo "                          all    - 构建所有组件包"
+    echo "                          auto   - 自动检测需要构建的组件包"
+    echo "                          custom - 使用 ${CUSTOM_JSON} 的 pack 字段作为包名列表"
     echo "                        无此选项，则无需构建组件包"
     echo "    --upload <env>      作为 --pack 的子动作，指定包上传的环境 (会传递给 build-components.sh)"
     echo "  --version <version>   指定 costrict-system 发布版本号（Step 5）"
@@ -123,8 +212,10 @@ show_help() {
     echo "  $0 --update                           # 先检测 dependency 变更并递增版本，再构建镜像和包"
     echo "  $0 --update all                       # 同上（显式指定 all，检测所有 enabled 依赖）"
     echo "  $0 --update casdoor,chat-rag          # 仅检测并递增指定依赖包的版本"
+    echo "  $0 --update custom                    # 递增 ${CUSTOM_JSON} update 字段中的依赖包版本"
     echo "  $0 --build all                        # 跳过检查，构建所有依赖"
     echo "  $0 --build casdoor,chat-rag           # 构建指定的依赖包"
+    echo "  $0 --build custom,casdoor             # 构建 ${CUSTOM_JSON} build 字段中的依赖包 + casdoor"
     echo "  $0 --build auto --push docker         # 构建镜像并推送到 docker hub"
     echo "  $0 --build auto --push hub            # 构建镜像并推送到 docker hub + DH 环境"
     echo "  $0 --build auto --push nfs            # 构建镜像并推送到 NFS 环境"
@@ -132,6 +223,7 @@ show_help() {
     echo "  $0 --build auto --push all            # 构建镜像并推送到所有环境"
     echo "  $0 --pack all                         # 跳过检查，重新打包所有组件"
     echo "  $0 --pack firmware,costrict-system    # 打包指定的组件"
+    echo "  $0 --pack custom                      # 打包 ${CUSTOM_JSON} pack 字段中的组件"
     echo "  $0 --pack auto --upload prod          # 构建包并上传到 prod 环境"
     echo "  $0 --version 1.0.300                  # 以指定版本号发布 costrict-system"
     echo "  $0 --mirror                           # 构建离线镜像包 costrict-mirror.tar.gz"
@@ -215,23 +307,38 @@ fi
 
 # --update 的包过滤选项（传给 check-update.sh 的 --packages）：
 # all/auto（或省略 target）表示处理所有 enabled 依赖包，无需过滤选项；
+# custom 展开为 custom.json 的 update 字段；
 # 其余情况视为逗号分隔的包名列表，转换为 --packages 参数
 UPDATE_OPT=""
 if [ -n "$UPDATE_TARGET" ] && [ "$UPDATE_TARGET" != "all" ] && [ "$UPDATE_TARGET" != "auto" ]; then
+    UPDATE_TARGET=$(expand_custom_target update "$UPDATE_TARGET") || exit 1
+    if [ -z "$UPDATE_TARGET" ]; then
+        echo "Error: --update target resolved to an empty package list." >&2
+        exit 1
+    fi
     UPDATE_OPT="--packages $UPDATE_TARGET"
 fi
 
-# 当启用 --local 时，从 local.json 读取需要本地构建的模块列表（packages 字段）
+# --build / --pack 的 custom 标记展开：
+# all/auto 保持原样交给后续分支处理；其余 target 中的 custom 替换为
+# custom.json 对应字段（build/pack）的包名列表，并与显式包名合并去重
+if [ -n "$BUILD_TARGET" ] && [ "$BUILD_TARGET" != "all" ] && [ "$BUILD_TARGET" != "auto" ]; then
+    BUILD_TARGET=$(expand_custom_target build "$BUILD_TARGET") || exit 1
+fi
+if [ -n "$PACK_TARGET" ] && [ "$PACK_TARGET" != "all" ] && [ "$PACK_TARGET" != "auto" ]; then
+    PACK_TARGET=$(expand_custom_target pack "$PACK_TARGET") || exit 1
+fi
+
+# 当启用 --local 时，从 custom.json 的 local 字段读取需要本地构建的模块列表
 # 列表中的模块由下层脚本（check-update.sh / build-depends.sh）使用本地源码构建/检测；
 # 列表外的模块从 GitHub 获取版本列表与编译结果
-LOCAL_JSON="${LOCAL_JSON:-local.json}"
 if [ "$NEED_LOCAL" = true ]; then
-    if [ -f "$LOCAL_JSON" ]; then
-        LOCAL_PACKAGES=$(jq -r '(.packages // []) | join(",")' "$LOCAL_JSON" 2>/dev/null || true)
-        echo "--local enabled: local build packages from $LOCAL_JSON = ${LOCAL_PACKAGES:-<empty>}"
-    else
-        echo "Warning: --local enabled but '$LOCAL_JSON' not found;"
+    LOCAL_PACKAGES=$(custom_packages local || true)
+    if [ -z "$LOCAL_PACKAGES" ]; then
+        echo "Warning: --local enabled but no 'local' packages found in '$CUSTOM_JSON';"
         echo "         no package will be built locally, all packages use remote(github) mode."
+    else
+        echo "--local enabled: local build packages from $CUSTOM_JSON (field 'local') = $LOCAL_PACKAGES"
     fi
 fi
 
