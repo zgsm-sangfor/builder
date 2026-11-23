@@ -28,7 +28,7 @@ set -e
 #
 
 ZGSM_BASE_URL="https://zgsm.sangfor.com/costrict-static"
-GITHUB_BASE_URL="https://github.com/zgsm-sangfor/costrict-static/releases/download/v1.2.0"
+GITHUB_BASE_URL="https://github.com/zgsm-sangfor/costrict-static/releases/download/v1.2.1"
 STATIC_DIR="costrict-static"
 MANIFEST_FILE="${STATIC_DIR}/MANIFEST"
 SITE_DIR="site"
@@ -103,7 +103,7 @@ detect_arch() {
 #   去空白、去 ./ 前缀、防路径遍历、已存在则跳过、curl/wget 回退下载
 # 参数:
 #   $1 remote_url  web站点下载地址
-#      例如: https://github.com/zgsm-sangfor/costrict-static/releases/download/v1.2.0/costrict-static.tar
+#      例如: https://github.com/zgsm-sangfor/costrict-static/releases/download/v1.2.1/costrict-static.tar
 #            https://zgsm.sangfor.com/costrict-static/MANIFEST
 #   $2 local_path  本地保存路径（可选），缺省时取 URL 中最后一个路径段作为文件名，保存到当前目录
 # 返回:

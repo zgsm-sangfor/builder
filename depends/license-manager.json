@@ -2,7 +2,7 @@
   "name": "license-manager",
   "type": "docker",
   "version": "1.0.6",
-  "repo": "zgsm",
+  "repo": "ghcr.io/zgsm-sangfor",
   "path": "../deploy/license",
   "tag": "v{{.version}}",
   "enabled": false,

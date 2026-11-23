@@ -3,7 +3,7 @@
   "type": "docker",
   "version": "0.5.0",
   "remote": "git@github.com:zgsm-sangfor/authd.git",
-  "repo": "zgsm",
+  "repo": "ghcr.io/zgsm-sangfor",
   "path": "../authd",
   "sources": [
     "../authd/orgd"

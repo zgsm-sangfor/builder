@@ -1,12 +1,12 @@
 {
+  "enabled": false,
   "name": "oidc-auth",
   "type": "docker",
-  "version": "1.3.6",
+  "version": "1.3.7",
   "remote": "git@github.com:zgsm-sangfor/oidc-auth.git",
-  "repo": "zgsm",
+  "repo": "ghcr.io/zgsm-sangfor",
   "path": "../zgsm-ai/oidc-auth",
   "tag": "v{{.version}}",
-  "enabled": false,
   "build": {
     "command": "docker build --build-arg VERSION={{.version}} . -t {{.repo}}/{{.name}}:v{{.version}}"
   },

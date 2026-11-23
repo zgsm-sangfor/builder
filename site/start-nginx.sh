@@ -28,18 +28,19 @@ CANDIDATE_TARS+=("${IMAGES_BASE}/nginx/nginx-1.31.1.tar")
 
 service docker start
 
-loaded=false
-for tar in "${CANDIDATE_TARS[@]}"; do
-    if [ -f "${tar}" ] && docker load -i "${tar}"; then
-        loaded=true
-        break
-    fi
-done
+# 跳过从离线包导入 nginx 镜像。
+# loaded=false
+# for tar in "${CANDIDATE_TARS[@]}"; do
+#     if [ -f "${tar}" ] && docker load -i "${tar}"; then
+#         loaded=true
+#         break
+#     fi
+# done
 
-if [ "${loaded}" != true ]; then
-    echo "错误: 未找到可用的 nginx 镜像包 (架构: ${NGINX_ARCH:-unknown})" >&2
-    exit 1
-fi
+# if [ "${loaded}" != true ]; then
+#     echo "错误: 未找到可用的 nginx 镜像包 (架构: ${NGINX_ARCH:-unknown})" >&2
+#     exit 1
+# fi
 
 docker compose -f "${SCRIPT_DIR}/docker-compose.yml" up -d
 
