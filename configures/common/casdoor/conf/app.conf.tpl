@@ -1,6 +1,6 @@
 appname = casdoor
 httpport = 8000
-runmode = dev
+runmode = prod
 copyrequestbody = true
 SessionOn = true
 driverName = postgres
