@@ -5,7 +5,6 @@ CREATE DATABASE codereview;
 CREATE DATABASE codebase_indexer;
 CREATE DATABASE codebase_embedder;
 CREATE DATABASE nacos;
-CREATE DATABASE costrict_db;
 CREATE DATABASE costrict_web;
 CREATE DATABASE cs_user;
 CREATE DATABASE costrict_workflow;
