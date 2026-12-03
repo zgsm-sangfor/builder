@@ -21,18 +21,18 @@
       "file_count": 42
     },
     "costrict-admin": {
-      "version": "1.0.189",
+      "version": "1.0.205",
       "checksum": "",
       "file_count": 0
     },
     "costrict-admin-backend": {
-      "version": "1.0.123",
-      "checksum": "18c186a06f0a3a130a77c2520bc25ccdf291e99bdaad31da02644f527c25ec17",
+      "version": "1.0.127",
+      "checksum": "29e9700592dff297f4bbbf86056d244197ed2d0adf95b76669ae01a321bec86d",
       "file_count": 4
     },
     "costrict-admin-frontend": {
-      "version": "1.0.69",
-      "checksum": "934eb6e88c14cf219690fad9645c1b1c34f1db573495a2515246e8a58023eb3a",
+      "version": "1.0.71",
+      "checksum": "e861acc65e9aa4124451c55c5fe34de70ecc44546ac928a147340275ba7138d7",
       "file_count": 4
     },
     "system": {
@@ -41,8 +41,8 @@
       "file_count": 1
     },
     "firmware": {
-      "version": "1.0.145",
-      "checksum": "d1f51b5638b357301569356a21c90dcd6d9a89d930faf5d09eb91f7d54aff197",
+      "version": "1.0.146",
+      "checksum": "4954bcdd11231608b975985bea37b5373408c67e8e171e7b89c9f3dd6209623e",
       "file_count": 34
     },
     "frontend": {
@@ -51,8 +51,8 @@
       "file_count": 1
     },
     "backend": {
-      "version": "1.0.76",
-      "checksum": "31cae8798132ec47868a05c37300ceeaa92f896421e10047294023cd8adc3f98",
+      "version": "1.0.79",
+      "checksum": "522ff5cd3cc82f6f5d44ac91355d0fa1d1ef1748969a9872664248ba6459b0a4",
       "file_count": 3
     },
     "costrict-config": {
@@ -76,18 +76,18 @@
       "checksum": "7b3ba6f7371ec2801b763ec06aae1af6e0c9ea1b32499bdc786421475853aaf2"
     },
     "apisix": {
-      "version": "1.0.6",
-      "checksum": "3d3d8f496a06445ca204a379d0a5b33c91501a6ac05dd5ab78a7a3c28671f4af",
+      "version": "1.0.7",
+      "checksum": "0dd747f318fb9ce8f8cd9492dc53cb13e0796fe3eb66a0aa543d57c10b2dcc6c",
       "file_count": 5
     },
     "casdoor": {
-      "version": "1.0.33",
-      "checksum": "af9f1d4c4fcf0143b243b0b443cf093c6ed7297fc893f90cfd5f4cf072aac1df",
+      "version": "1.0.34",
+      "checksum": "51b3827b069052233fc3ec72508556a43c107df501a9a3583a038f7b92e5c77c",
       "file_count": 7
     },
     "chat-rag": {
-      "version": "1.0.15",
-      "checksum": "4ee25771bc4065d1e7bffeffddd524428f75ca9e7a6f960a51f8b5a46a3aedfd",
+      "version": "1.0.16",
+      "checksum": "551bfca9e279f070886c2a951598254ee85842ceed72b3e0114c93dedb6540ea",
       "file_count": 9
     },
     "code-completion": {
@@ -121,8 +121,8 @@
       "file_count": 6
     },
     "etcd": {
-      "version": "1.0.8",
-      "checksum": "49a473512649470edbb182fc082667258e3bbd2928e7f28a5fe4b6700f4d0637",
+      "version": "1.0.9",
+      "checksum": "400c72f6331e4c807a81d9e58f8be8eaca94802767048b4224ab3a2fbbd9a5a9",
       "file_count": 5
     },
     "monitoring": {
@@ -141,8 +141,8 @@
       "file_count": 6
     },
     "postgres": {
-      "version": "1.0.16",
-      "checksum": "3a02dd7d0a29ae131dd278e310afd37309f6384147a1d4efdbbd7c7f11ae50ed",
+      "version": "1.0.18",
+      "checksum": "8384b7930beec6645d86a604f2d7823a74699df7f782b555b68a3a894a1cc514",
       "file_count": 8
     },
     "quota-manager": {
@@ -166,8 +166,8 @@
       "file_count": 4
     },
     "costrict-system": {
-      "version": "1.0.306",
-      "checksum": "1a9733b9d8c706683edf04e7febed97d4c876cf62ae45dc6fa80fec0ffa78699",
+      "version": "1.0.312",
+      "checksum": "ddf81516911baf6c168e5cf4467eaa0f21d20c7a09489c8f94d112fab1303053",
       "file_count": 1
     },
     "costrict-license-sdk": {
@@ -176,7 +176,7 @@
       "file_count": 3
     },
     "costrict-daemon": {
-      "version": "1.0.150",
+      "version": "1.0.205",
       "checksum": "",
       "file_count": 0
     },
@@ -186,8 +186,8 @@
       "file_count": 8
     },
     "es": {
-      "version": "1.0.4",
-      "checksum": "68c28aff3db41aaa7c0835abe1c6e3cd938bb6bc90a7f2e5e061f985e057dd2d",
+      "version": "1.0.5",
+      "checksum": "5acd04d81552615c2cf202ea404cdedc806a11746a50441fdda6de9881edb521",
       "file_count": 4
     },
     "grafana": {
@@ -221,8 +221,8 @@
       "file_count": 3
     },
     "nacos": {
-      "version": "1.0.9",
-      "checksum": "8e6597df0e8930a8c4ce4e4d59e3ef98179461216cc6628efa67e6664936a283",
+      "version": "1.0.10",
+      "checksum": "90dc75a5ecece24bc8d0f2dc74080121ac00fd2afc34604aa1948de366903034",
       "file_count": 5
     },
     "new-api": {
@@ -236,18 +236,18 @@
       "file_count": 3
     },
     "costrict-model-proxy": {
-      "version": "1.0.14",
+      "version": "1.0.16",
       "checksum": "35110e1714626264b5880c35bafaa470884fba93429de5b774f553bc5724e7d5",
       "file_count": 8
     },
     "license-manager": {
-      "version": "1.0.15",
-      "checksum": "0c38cae1572ff76f632d3965c109774dc9bbbcfd5283d9e497b4b5735acabca7",
+      "version": "1.0.16",
+      "checksum": "2f61c89529c008c235b22baaea95fbd729e4169fcc0c522fa49c243461b8c816",
       "file_count": 8
     },
     "costrict-web": {
-      "version": "1.0.21",
-      "checksum": "f5cde76ae26432610692c6a14edb61041040e8f708a53855b783265b2f0ef28c",
+      "version": "1.0.23",
+      "checksum": "cad8b7b40e204c0469e62a3e29ae44d91f5a9ae7e5610380d53e666d952eaed2",
       "file_count": 14
     },
     "efficiency-dashboard": {
@@ -301,18 +301,18 @@
       "file_count": 4
     },
     "chat-indicator-statistics": {
-      "version": "1.0.6",
-      "checksum": "a444cb3dda19d7024a0e23466620da22972a59259613d9840277d99a58b77d57",
+      "version": "1.0.7",
+      "checksum": "72ef80af67d1e652e5e633de49c654ce6cc99b846d9b3662876ca3e0e5677524",
       "file_count": 5
     },
     "authz": {
-      "version": "1.0.7",
-      "checksum": "aea59e4e084db8748dda87c0f46506826faa8bec690b23163f0fabbbd42568d4",
+      "version": "1.0.9",
+      "checksum": "8803bdbfeaf7484110adcfea39174e1654c7c6fcd648865bd3d3c9919f9b6741",
       "file_count": 7
     },
     "orgd": {
-      "version": "1.0.8",
-      "checksum": "7a4e8dfc93e3299e5920c1251556f61de233d9a3856ef5528a135fec93caeedb",
+      "version": "1.0.9",
+      "checksum": "17d6dc793c5778ba9aa3d8b28645818d57b2a467fc9136337c61e848ac9292ab",
       "file_count": 7
     },
     "costrict-dept-sync": {
@@ -321,9 +321,14 @@
       "file_count": 6
     },
     "costrict-auth-frontend": {
-      "version": "1.0.5",
-      "checksum": "b2584a8f8944da27b19c23f454c4b04ca600428b041348b86a69350da6333929",
+      "version": "1.0.6",
+      "checksum": "c2c0ed2ed5bbd98a9d66168abb3f455dcc6d64cf0e44e1da4e34aaacaf2fc232",
       "file_count": 5
+    },
+    "login-service": {
+      "version": "0.1.0",
+      "checksum": "20e2765292baf390eeb093b233b72ca1d5b4bc8846a8fe0d998941de57850360",
+      "file_count": 7
     }
   },
   "dependency": {
@@ -348,8 +353,8 @@
       "file_count": 39
     },
     "costrict-admin-backend": {
-      "version": "1.0.189",
-      "checksum": "v1.0.189",
+      "version": "1.0.205",
+      "checksum": "v1.0.205",
       "file_count": 0
     },
     "cotun": {
@@ -383,8 +388,8 @@
       "file_count": 134
     },
     "costrict-admin-frontend": {
-      "version": "1.0.189",
-      "checksum": "v1.0.189",
+      "version": "1.0.205",
+      "checksum": "v1.0.205",
       "file_count": 0
     },
     "code-completion": {
@@ -428,13 +433,13 @@
       "file_count": 401
     },
     "costrict-admin": {
-      "version": "1.0.189",
-      "checksum": "v1.0.189",
+      "version": "1.0.205",
+      "checksum": "v1.0.205",
       "file_count": 0
     },
     "costrict-daemon": {
-      "version": "1.0.189",
-      "checksum": "v1.0.189",
+      "version": "1.0.205",
+      "checksum": "v1.0.205",
       "file_count": 0
     },
     "authz": {

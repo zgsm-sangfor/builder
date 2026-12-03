@@ -2,10 +2,22 @@
   "server": {
     "host": "0.0.0.0",
     "port": "8080",
-    "mode": "debug"
+    "mode": "debug",
+    "jwt_secret": "{{PASSWORD_COSTRICT_WEB_JWT_SECRET}}"
   },
+  "login_mode": "",
   "database": {
-    "type": "sqlite"
+    "type": "sqlite",
+    "dsn": "",
+    "slow_threshold": 200,
+    "ignore_record_not_found_error": false,
+    "log": {
+      "log_path": "",
+      "log_level": "info",
+      "console": false,
+      "max_size": 10485760,
+      "backup": 3
+    }
   },
   "nacos": {
     "enabled": false,
@@ -54,7 +66,6 @@
     "enabled": true,
     "base_url": "http://127.0.0.1:10010",
     "spec_path": "/internal/indicator/api/v2/metrics/spec",
-    "labels_path": "/internal/indicator/api/v2/metrics/labels",
     "internal_token": "costrict-user-indicator-token"
   },
   "license": {

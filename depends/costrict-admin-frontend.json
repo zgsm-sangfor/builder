@@ -1,7 +1,7 @@
 {
   "name": "costrict-admin-frontend",
   "type": "docker",
-  "version": "1.0.189",
+  "version": "1.0.205",
   "remote": "git@github.com:zgsm-sangfor/costrict-admin.git",
   "path": "../SLA/costrict-admin",
   "repo": "ghcr.io/zgsm-sangfor",

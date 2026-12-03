@@ -361,25 +361,25 @@ else
     echo "----------------------------------------------------------------"
 fi
 
-# Step 2: 构建依赖包
-# 若 --build 未指定（BUILD_TARGET 为空），跳过依赖包构建
+# Step 2: 构建依赖（如镜像，可执行文件等）
+# 若 --build 未指定（BUILD_TARGET 为空），跳过依赖构建
 # 若 --build all，跳过 check-build.sh，直接构建所有 enabled 依赖
-# 若 --build 指定了包名列表，跳过 check-build.sh，直接构建指定包
-# 若 --build auto，先调用 check-build.sh 获取尚未构建的依赖包列表，再按需构建
+# 若 --build 指定了依赖的名字列表，跳过 check-build.sh，直接构建指定依赖
+# 若 --build auto，先调用 check-build.sh 获取尚未构建的依赖列表，再按需构建
 if [ -z "$BUILD_TARGET" ]; then
     echo "----------------------------------------------------------------"
-    echo "--build not set, skipping Step 2 (dependency package build)..."
+    echo "--build not set, skipping Step 2 (dependency build)..."
     echo "----------------------------------------------------------------"
 elif [ "$BUILD_TARGET" = "all" ]; then
     echo "----------------------------------------------------------------"
-    echo "Step 2: Building all enabled dependency packages (Docker images, frontend pages, executables, etc.)..."
+    echo "Step 2: Building all enabled dependency's (Docker images, frontend pages, executables, etc.)..."
     echo "----------------------------------------------------------------"
     ./build-depends.sh --build --update $PUSH_OPT $LOCAL_OPT
 elif [ "$BUILD_TARGET" = "auto" ]; then
     echo "----------------------------------------------------------------"
-    echo "Step 2: Checking and building dependency packages (Docker images, frontend pages, executables, etc.)..."
+    echo "Step 2: Checking and building dependency's (Docker images, frontend pages, executables, etc.)..."
     echo "----------------------------------------------------------------"
-    # check-build.sh 以未构建包的数量作为退出码，当存在未构建包时返回非0，
+    # check-build.sh 以未构建依赖包的数量作为退出码，当存在未构建包时返回非0，
     # 此处使用 '|| true' 防止 set -e 中断脚本执行
     need_build_packages=$(./check-build.sh --build-type dependency --action build || true)
     echo "Need build 'dependency' packages: $need_build_packages"
@@ -390,11 +390,11 @@ elif [ "$BUILD_TARGET" = "auto" ]; then
         echo "----------------------------------------------------------------"
         ./build-depends.sh --build --update $PUSH_OPT $LOCAL_OPT --packages $need_build_packages
     else
-        echo "No 'dependency' packages need building, skipping..."
+        echo "No 'dependency' need building, skipping..."
     fi
 else
     echo "----------------------------------------------------------------"
-    echo "Step 2: Building specified dependency packages: $BUILD_TARGET ..."
+    echo "Step 2: Building specified dependency's: $BUILD_TARGET ..."
     echo "----------------------------------------------------------------"
     ./build-depends.sh --build --update $PUSH_OPT $LOCAL_OPT --packages $BUILD_TARGET
 fi
