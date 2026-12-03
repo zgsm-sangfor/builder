@@ -11,5 +11,6 @@ services:
     volumes:
       - ${COSTRICT_DATA_DIR}/backend/casdoor/logs:/data/logs
       - ./conf/app.conf:/conf/app.conf
+      - ${COSTRICT_DATA_DIR}/backend/casdoor/swagger:/swagger:ro
     networks:
       - shenma

@@ -9,9 +9,6 @@
       "service_name": "costrict-web-gateway"
     },
     {
-      "service_name": "costrict-web-portal"
-    },
-    {
       "service_name": "costrict-web-worker"
     },
     {
