@@ -1,10 +1,10 @@
 {
-  "name": "user-indicator-for-es",
+  "name": "user-indicator",
   "type": "docker",
-  "version": "0.0.20",
-  "remote": "git@github.com:zgsm-ai/user-indicator-for-es.git",
+  "version": "0.0.41",
+  "remote": "git@github.com:zgsm-sangfor/user-indicator.git",
   "repo": "ghcr.io/zgsm-sangfor",
-  "path": "../zgsm-ai/user-indicator-for-es",
+  "path": "../zgsm-ai/user-indicator",
   "command": "docker build --build-arg VERSION={{.version}} . -t {{.repo}}/{{.name}}:v{{.version}}",
   "tag": "v{{.version}}",
   "build": {

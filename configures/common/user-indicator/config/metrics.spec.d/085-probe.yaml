@@ -1,0 +1,61 @@
+version: 1.4.0
+owners: [sre-team]
+categories: [service]
+indicators:
+  # 探测主指标（gauge）。每次探测产生一条事件，携带本轮端到端耗时（秒）；本轮
+  # 探测的结果明细以 keywords 一同上报：
+  #   success            本次探测整体是否成功（1/0）
+  #   status_code        HTTP 状态码（无 HTTP 响应为 none）
+  #   status_code_class  状态码分类（1xx-5xx / none）
+  #   service_health     状态机瞬时值（1=UP 0=DOWN 0.5=DEGRADED；UNKNOWN 不带）
+  #   service            sla-probe 归一化后的规范服务名（k8s 名经 services.k8sServices 映射）
+  #   target             探测目标名（自动发现场景即 k8s Service 名）
+  #   namespace          探测目标所属 k8s 命名空间
+  #   consecutive_failures 状态机连续失败轮数（十进制整数，原 probe_consecutive_failures）
+  #
+  # 因此下列口径都只需这一个指标：
+  #   成功率           = doc_count(probe_latency{keywords.success="1"}) / doc_count(probe_latency)
+  #   5xx 占比         = doc_count(probe_latency{keywords.status_code_class="5xx"}) / doc_count(probe_latency)
+  #   瞬时可用性       = last(probe_latency{keywords.service_health})
+  #
+  # 注：probe_success / probe_status_code / service_health_status /
+  # probe_consecutive_failures 已不再作为独立指标上报，信息量全部在此 keywords 中。
+  #
+  # service / target / namespace 既作为事件标签传入，也在 keywords 中声明：同一键
+  # 命中 keywords 时只写入 keywords 字段（不重复落 labels）。keywords.service 承载
+  # sla-probe 归一化后的规范服务名，与网关指标同名可对齐，是服务水平页按服务
+  # 分组/过滤的权威维度。
+  - name: probe_latency
+    displayName: 探测时延
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: s
+    labels: [region]
+    keywords: [success, status_code, status_code_class, service_health, consecutive_failures, service, target, namespace]
+    status: active
+  # 历史主指标：自 2026-11 起改由 gauge probe_latency 上报，不再产生新事件。
+  # 保留编目只为兼容 ES 中已写入的存量文档（历史窗口查询与数据迁移）。
+  - name: probe_duration_seconds
+    displayName: 探测耗时（历史）
+    category: service
+    valueType: histogram
+    unit: s
+    bucketBounds: [0.05, 0.1, 0.2, 0.5, 1, 2, 5]
+    labels: [region]
+    keywords: [success, status_code, status_code_class, service_health, service, target, namespace]
+    status: deprecated
+  # 连续失败轮数自 2026-11 起并入 probe_latency 的 keywords.consecutive_failures，
+  # 不再产生新事件；保留编目只为兼容 ES 中已写入的存量文档。
+  - name: probe_consecutive_failures
+    displayName: 连续失败次数（历史）
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: count
+    labels: [region]
+    keywords: [service, target, namespace]
+    status: deprecated
+  # 注：服务可用性不再上报（也不再有 probe_success），由前端调用查询侧
+  # 派生公式 doc_count(probe_latency{keywords.success="1"}) /
+  # doc_count(probe_latency) 实时计算展示。

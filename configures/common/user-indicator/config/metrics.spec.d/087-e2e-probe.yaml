@@ -1,0 +1,113 @@
+# e2e-probe 指标定义（user-indicator metrics spec drop-in）
+#
+# 上传方式：
+#   POST {internalV2}/metrics/spec/files
+#   {"file":"087-e2e-probe.yaml","content":"<yaml>","overwrite":1}
+#
+# 口径见 docs/e2e-probe-spec.md §5：
+#   - 场景/步骤直方图沿用单桶上报（buckets=[{upper_bound,count:1}], count=1, sum=观测值）；
+#   - 标签按指标严格校验，未在下列 labels 或 CommonLabelKeys 中的键会被拒绝。
+version: "1.0.1"
+owners:
+  - e2e-probe
+categories:
+  - service
+indicators:
+  - name: e2e_scenario_success
+    displayName: 端到端场景单次成功（1=成功，0=失败）
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: ""
+    labels: [target, region, engine, trigger, error_type, tier]
+
+  - name: e2e_scenario_duration_seconds
+    displayName: 端到端场景耗时
+    category: service
+    valueType: histogram
+    unit: seconds
+    labels: [target, region, engine, trigger, unit, tier]
+    # 末位 1e9 为溢出兜底桶：服务端要求 buckets 非空且拒绝 +Inf。
+    bucketBounds: [0.5, 1, 2, 5, 10, 20, 30, 60, 120, 1000000000]
+
+  - name: e2e_scenario_health_status
+    displayName: 端到端场景健康状态（UP=1，DEGRADED=0.5，DOWN=0）
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: ratio
+    labels: [target, region, engine, trigger, unit, state, tier]
+
+  - name: e2e_scenario_consecutive_failures
+    displayName: 端到端场景连续失败次数
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: ""
+    labels: [target, region, engine, trigger, tier]
+
+  - name: e2e_step_success
+    displayName: 业务步骤单次成功（1=成功，0=失败）
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: ""
+    labels: [target, region, engine, trigger, step, tier]
+
+  - name: e2e_step_duration_seconds
+    displayName: 业务步骤耗时
+    category: service
+    valueType: histogram
+    unit: seconds
+    labels: [target, region, engine, trigger, step, tier]
+    bucketBounds: [0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60, 1000000000]
+
+  - name: e2e_assertion_result
+    displayName: 断言结果（1=通过，0=失败）
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: ""
+    labels: [target, region, engine, trigger, assertion, tier]
+
+  # ---- 旅程自产的自定义指标（internal/journeys）----
+  # step 标签用于模型矩阵场景按模型聚合，例如 step="chat:gpt-4o"。
+  - name: e2e_chat_ttft_seconds
+    displayName: 对话首字时延（TTFT）
+    category: service
+    valueType: histogram
+    unit: seconds
+    labels: [target, region, engine, trigger, step, tier]
+    bucketBounds: [0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 1000000000]
+
+  - name: e2e_chat_reply_tokens
+    displayName: 对话回复 token 数
+    category: service
+    valueType: gauge
+    gaugeAgg: sum
+    unit: "1"
+    labels: [target, region, engine, trigger, step, tier]
+
+  - name: e2e_http_ping_latency_ms
+    displayName: HTTP 接口时延
+    category: service
+    valueType: histogram
+    unit: ms
+    labels: [target, region, engine, trigger, tier]
+    bucketBounds: [10, 25, 50, 100, 250, 500, 1000, 3000, 10000, 1000000000]
+
+  - name: e2e_tool_call_count
+    displayName: 工具调用次数
+    category: service
+    valueType: gauge
+    gaugeAgg: sum
+    unit: "1"
+    labels: [target, region, engine, trigger, tier]
+
+  - name: e2e_tls_expiry_days
+    displayName: TLS 证书剩余有效天数
+    category: service
+    valueType: gauge
+    gaugeAgg: last
+    unit: days
+    labels: [target, region, engine, trigger, tier]

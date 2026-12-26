@@ -1,0 +1,14 @@
+{
+  "upload": {
+    "enabled": true,
+    "maxBodySize": "0",
+    "accessLog": true
+  },
+  "users": [
+    {
+      "username": "zbc",
+      "passwordHash": "$apr1$faNc4c7t$3Y20A6qsc01E9Yn.Hskup1",
+      "mounts": ["*"]
+    }
+  ]
+}

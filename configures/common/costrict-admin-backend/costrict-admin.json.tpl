@@ -64,7 +64,7 @@
   },
   "user_indicator": {
     "enabled": true,
-    "base_url": "http://127.0.0.1:10010",
+    "base_url": "http://user-indicator:8080",
     "spec_path": "/internal/indicator/api/v2/metrics/spec",
     "internal_token": "costrict-user-indicator-token"
   },

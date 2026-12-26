@@ -32,6 +32,7 @@
 !depends/**
 !site/
 !site/**
+site/.mirror-runtime/
 !.github/
 !.github/**
 !static

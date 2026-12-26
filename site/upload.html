@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📤</text></svg>">
+    <title>上传文件 - 镜像站点</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #333; }
+        h1 { font-size: 24px; font-weight: 500; color: #fff; }
+        h2 { font-size: 16px; font-weight: 500; color: #fff; margin-bottom: 12px; }
+        .subtitle { color: #666; font-size: 14px; margin-top: 6px; }
+        .back-link { color: #4A90D9; text-decoration: none; font-size: 14px; white-space: nowrap; padding-top: 6px; }
+        .back-link:hover { text-decoration: underline; }
+
+        .notice { padding: 14px 18px; border-radius: 8px; margin-bottom: 16px; background: #4a1d1d; border: 1px solid #7f1d1d; color: #fecaca; font-size: 14px; }
+
+        .panel { background: #16213e; border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+        .field-row { display: flex; gap: 16px; flex-wrap: wrap; }
+        .field { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
+        .field.grow { flex: 1; }
+        label { font-size: 13px; color: #9aa3b2; }
+        input[type="text"], input[type="password"], select {
+            padding: 10px 12px; background: #0f1629; border: 1px solid #2a2a4a; border-radius: 6px;
+            color: #fff; font-size: 14px; outline: none; width: 100%;
+        }
+        input[type="text"]:focus, input[type="password"]:focus, select:focus { border-color: #4A90D9; }
+        input:disabled, select:disabled, button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .drop-zone {
+            border: 1px dashed #3a3a5a; border-radius: 8px; padding: 18px; background: #0f1629;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .drop-zone.dragging { border-color: #4A90D9; background: #14203a; }
+        .drop-zone input[type="file"] { color: #ccc; font-size: 14px; }
+        .picker-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .picker-label { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #2a2a4a; border-radius: 6px; background: #16213e; font-size: 13px; color: #ccc; cursor: pointer; }
+        .picker-label:hover { border-color: #4A90D9; }
+        .hint { color: #667; font-size: 12px; margin-top: 8px; }
+        .secondary-btn {
+            padding: 10px 14px; background: #0f1629; border: 1px solid #2a2a4a; border-radius: 6px;
+            color: #cbd5e1; font-size: 13px; cursor: pointer; white-space: nowrap;
+        }
+        .secondary-btn:hover:not(:disabled) { border-color: #4A90D9; color: #fff; }
+        .dir-input-row { display: flex; gap: 8px; align-items: stretch; }
+        .dir-input-row input { flex: 1; min-width: 0; }
+        .dir-picker { margin-top: 8px; border: 1px solid #2a2a4a; border-radius: 8px; background: #0f1629; overflow: hidden; }
+        .dir-picker-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid #2a2a4a; }
+        .dir-picker-bar .secondary-btn { padding: 6px 10px; font-size: 12px; }
+        .dir-picker-current { flex: 1; min-width: 120px; font-size: 13px; color: #5bc0de; word-break: break-all; }
+        .dir-picker-list { max-height: 220px; overflow-y: auto; padding: 4px; }
+        .dir-picker-item {
+            display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+            padding: 8px 10px; background: transparent; border: none; border-radius: 6px;
+            color: #cbd5e1; font-size: 13px; cursor: pointer;
+        }
+        .dir-picker-item:hover:not(:disabled) { background: #16213e; color: #fff; }
+        .dir-picker-empty { padding: 12px; color: #667; font-size: 13px; }
+        .dir-picker-hint { padding: 8px 10px; border-top: 1px solid #2a2a4a; color: #667; font-size: 12px; }
+        .target-preview { margin-bottom: 16px; font-size: 13px; color: #9aa3b2; }
+        .target-preview code { display: inline-block; color: #5bc0de; word-break: break-all; }
+
+        .selection-box { margin-bottom: 16px; border: 1px solid #2a2a4a; border-radius: 8px; background: #0f1629; padding: 12px 14px; }
+        .selection-summary { font-size: 13px; color: #cbd5e1; margin-bottom: 8px; }
+        .selection-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9aa3b2; }
+        .selection-item { display: flex; justify-content: space-between; gap: 12px; }
+        .selection-path { word-break: break-all; }
+        .selection-size { white-space: nowrap; color: #667; }
+
+        .auth-box { border-top: 1px solid #2a2a4a; padding-top: 16px; margin-top: 4px; }
+
+        .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        button[type="submit"] {
+            padding: 10px 22px; background: #2563eb; color: #fff; border: none; border-radius: 6px;
+            font-size: 14px; cursor: pointer; transition: background 0.2s;
+        }
+        button[type="submit"]:hover:not(:disabled) { background: #1d4ed8; }
+        .status { color: #9aa3b2; font-size: 13px; }
+
+        .progress { margin-top: 16px; height: 10px; background: #0f1629; border-radius: 5px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, #2563eb, #4A90D9); transition: width 0.1s linear; }
+
+        .result { margin-top: 16px; padding: 14px 16px; border-radius: 8px; font-size: 14px; word-break: break-all; display: flex; flex-direction: column; gap: 8px; }
+        .result.success { background: #123524; border: 1px solid #1e6b45; color: #b7f7d3; }
+        .result.error { background: #4a1d1d; border: 1px solid #7f1d1d; color: #fecaca; }
+        .result a { color: #7cc4ff; }
+        .result-details { margin-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+
+        @media (max-width: 640px) {
+            header { flex-direction: column; }
+            .field { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>📤 上传文件</h1>
+                <p class="subtitle">上传会覆盖目标路径上的同名文件，请确认目标地址无误</p>
+            </div>
+            <a class="back-link" href="/">← 返回文件列表</a>
+        </header>
+
+        <div id="disabled-notice" class="notice" style="display:none;">上传功能未启用，请联系管理员。</div>
+
+        <form id="upload-form" class="panel">
+            <div class="field-row">
+                <div class="field">
+                    <label for="mount">目标挂载点</label>
+                    <select id="mount"></select>
+                </div>
+                <div class="field grow" id="dir-field">
+                    <label for="dir">目标目录（相对于挂载点）</label>
+                    <div class="dir-input-row">
+                        <input id="dir" type="text" placeholder="点击浏览服务器目录，或直接输入路径" autocomplete="off">
+                        <button type="button" id="dir-pick-btn" class="secondary-btn" aria-expanded="false" aria-controls="dir-picker">选择目录</button>
+                    </div>
+                    <div id="dir-picker" class="dir-picker" style="display:none;">
+                        <div class="dir-picker-bar">
+                            <button type="button" id="dir-picker-root" class="secondary-btn">根目录</button>
+                            <button type="button" id="dir-picker-up" class="secondary-btn">上一级</button>
+                            <span id="dir-picker-current" class="dir-picker-current"></span>
+                            <button type="button" id="dir-picker-choose" class="secondary-btn">选择当前目录</button>
+                            <button type="button" id="dir-picker-close" class="secondary-btn">关闭</button>
+                        </div>
+                        <div id="dir-picker-list" class="dir-picker-list"></div>
+                        <div class="dir-picker-hint">单击目录进入下一级，点击“选择当前目录”确认；也可以在上方直接输入路径</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="file">选择文件或目录</label>
+                <div id="drop-zone" class="drop-zone">
+                    <div class="picker-row">
+                        <label class="picker-label">选择文件<input id="file" type="file"></label>
+                        <label class="picker-label">选择目录<input id="dir-files" type="file" webkitdirectory multiple></label>
+                    </div>
+                    <p class="hint">也可以将文件或整个目录拖拽到此处；上传目录时会保留相对路径，空目录会被跳过</p>
+                </div>
+            </div>
+
+            <div id="selection-box" class="selection-box" style="display:none;">
+                <div id="selection-summary" class="selection-summary"></div>
+                <div id="selection-list" class="selection-list"></div>
+            </div>
+
+            <div class="target-preview">目标地址：<code id="target-url">-</code></div>
+
+            <div class="auth-box">
+                <h2>上传认证</h2>
+                <div class="field-row">
+                    <div class="field grow">
+                        <label for="username">用户名</label>
+                        <input id="username" type="text" autocomplete="username">
+                    </div>
+                    <div class="field grow">
+                        <label for="password">密码</label>
+                        <input id="password" type="password" autocomplete="current-password">
+                    </div>
+                </div>
+                <p class="hint">凭据仅保存在当前标签页会话中，关闭标签页后清除。</p>
+            </div>
+
+            <div class="actions">
+                <button id="submit-btn" type="submit">开始上传</button>
+                <span id="status-text" class="status"></span>
+            </div>
+            <div class="progress" id="progress-wrap" style="display:none;">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div id="result" class="result" style="display:none;"></div>
+        </form>
+    </div>
+
+    <script src="/config.js"></script>
+    <script>
+        (function () {
+            const cfg = window.MIRROR_CONFIG || { uploadEnabled: false, mounts: [] };
+            const DEFAULT_MOUNTS = ['costrict', 'shenma-images', 'costrict-static'];
+            const mounts = Array.isArray(cfg.mounts) && cfg.mounts.length ? cfg.mounts : DEFAULT_MOUNTS;
+
+            const mountSelect = document.getElementById('mount');
+            const dirInput = document.getElementById('dir');
+            const dirField = document.getElementById('dir-field');
+            const dirPickBtn = document.getElementById('dir-pick-btn');
+            const dirPicker = document.getElementById('dir-picker');
+            const dirPickerRootBtn = document.getElementById('dir-picker-root');
+            const dirPickerUpBtn = document.getElementById('dir-picker-up');
+            const dirPickerCurrent = document.getElementById('dir-picker-current');
+            const dirPickerChooseBtn = document.getElementById('dir-picker-choose');
+            const dirPickerCloseBtn = document.getElementById('dir-picker-close');
+            const dirPickerList = document.getElementById('dir-picker-list');
+            const fileInput = document.getElementById('file');
+            const dirFilesInput = document.getElementById('dir-files');
+            const dropZone = document.getElementById('drop-zone');
+            const selectionBox = document.getElementById('selection-box');
+            const selectionSummary = document.getElementById('selection-summary');
+            const selectionList = document.getElementById('selection-list');
+            const targetUrlEl = document.getElementById('target-url');
+            const form = document.getElementById('upload-form');
+            const submitBtn = document.getElementById('submit-btn');
+            const statusText = document.getElementById('status-text');
+            const progressWrap = document.getElementById('progress-wrap');
+            const progressBar = document.getElementById('progress-bar');
+            const resultEl = document.getElementById('result');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+
+            let selectedItems = [];
+            let isBusy = false;
+            let pickerOpen = false;
+            let pickerParts = [];
+            let pickerRequestId = 0;
+            let pickerInputTimer = null;
+
+            function initMounts() {
+                mounts.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m;
+                    opt.textContent = m;
+                    mountSelect.appendChild(opt);
+                });
+                const params = new URLSearchParams(window.location.search);
+                const qMount = params.get('mount') || '';
+                if (mounts.indexOf(qMount) !== -1) mountSelect.value = qMount;
+                const qPath = params.get('path') || '/';
+                dirInput.value = qPath;
+            }
+
+            function base64Utf8(str) {
+                const bytes = new TextEncoder().encode(str);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                return btoa(binary);
+            }
+
+            function splitDir() {
+                const rawDir = String(dirInput.value || '').trim();
+                const dirParts = rawDir.split('/').filter(part => part.length > 0);
+                if (dirParts.some(part => part === '.' || part === '..')) {
+                    throw new Error('目标目录不能包含 . 或 .. 路径段');
+                }
+                if (dirParts.some(part => part.indexOf('\u0000') !== -1 || part.indexOf('\\') !== -1)) {
+                    throw new Error('目标目录包含非法字符');
+                }
+                return dirParts;
+            }
+
+            function parseDirForPicker() {
+                try {
+                    return splitDir();
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function pickerDisplayPath() {
+                const parts = [mountSelect.value].concat(pickerParts).filter(p => p);
+                return '/' + parts.join('/') + '/';
+            }
+
+            function pickerUrl() {
+                const parts = [mountSelect.value].concat(pickerParts);
+                return '/' + parts.map(encodeURIComponent).join('/') + '/';
+            }
+
+            function parseDirectoryLinks(html) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const names = [];
+                doc.querySelectorAll('a[href]').forEach(a => {
+                    const href = a.getAttribute('href') || '';
+                    if (!href || href.charAt(0) === '?' || href.charAt(0) === '#') return;
+                    if (href.slice(-1) !== '/') return;
+                    if (href.split('/').length !== 2) return;
+                    let name;
+                    try {
+                        name = decodeURIComponent(href.slice(0, -1));
+                    } catch (e) {
+                        return;
+                    }
+                    if (!name || name === '.' || name === '..' ||
+                        name.indexOf('/') !== -1 || name.indexOf('\\') !== -1 ||
+                        name.indexOf('\u0000') !== -1) return;
+                    if (names.indexOf(name) === -1) names.push(name);
+                });
+                names.sort((a, b) => a.localeCompare(b, 'zh-CN'));
+                return names;
+            }
+
+            function syncPickerNav() {
+                const atRoot = pickerParts.length === 0;
+                dirPickerRootBtn.disabled = isBusy || atRoot;
+                dirPickerUpBtn.disabled = isBusy || atRoot;
+            }
+
+            function renderDirectoryList(names) {
+                dirPickerList.textContent = '';
+                if (!names.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'dir-picker-empty';
+                    empty.textContent = '当前目录下没有子目录';
+                    dirPickerList.appendChild(empty);
+                    return;
+                }
+                names.forEach(name => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'dir-picker-item';
+                    btn.disabled = isBusy;
+                    const icon = document.createElement('span');
+                    icon.textContent = '📁';
+                    const label = document.createElement('span');
+                    label.textContent = name + '/';
+                    btn.appendChild(icon);
+                    btn.appendChild(label);
+                    btn.addEventListener('click', () => {
+                        if (isBusy) return;
+                        pickerParts.push(name);
+                        loadDirPicker();
+                    });
+                    dirPickerList.appendChild(btn);
+                });
+            }
+
+            async function loadDirPicker() {
+                const requestId = ++pickerRequestId;
+                const mount = mountSelect.value;
+                dirPickerCurrent.textContent = '当前目录：' + pickerDisplayPath();
+                syncPickerNav();
+                dirPickerList.textContent = '';
+                const loading = document.createElement('div');
+                loading.className = 'dir-picker-empty';
+                loading.textContent = '加载目录中...';
+                dirPickerList.appendChild(loading);
+                if (mounts.indexOf(mount) === -1) {
+                    loading.textContent = '请选择有效的挂载点';
+                    return;
+                }
+                try {
+                    const res = await fetch(pickerUrl(), { cache: 'no-store' });
+                    if (requestId !== pickerRequestId) return;
+                    if (!res.ok) {
+                        throw new Error(res.status === 404 ? '目录不存在（HTTP 404）' : '读取目录失败（HTTP ' + res.status + '）');
+                    }
+                    const html = await res.text();
+                    if (requestId !== pickerRequestId) return;
+                    renderDirectoryList(parseDirectoryLinks(html));
+                } catch (err) {
+                    if (requestId !== pickerRequestId) return;
+                    dirPickerList.textContent = '';
+                    const errEl = document.createElement('div');
+                    errEl.className = 'dir-picker-empty';
+                    errEl.textContent = err.message || '读取目录失败';
+                    dirPickerList.appendChild(errEl);
+                }
+            }
+
+            function openDirPicker() {
+                if (isBusy || pickerOpen) return;
+                pickerOpen = true;
+                pickerParts = parseDirForPicker();
+                dirPicker.style.display = 'block';
+                dirPickBtn.setAttribute('aria-expanded', 'true');
+                loadDirPicker();
+            }
+
+            function closeDirPicker() {
+                if (!pickerOpen) return;
+                pickerOpen = false;
+                pickerRequestId++;
+                if (pickerInputTimer) {
+                    clearTimeout(pickerInputTimer);
+                    pickerInputTimer = null;
+                }
+                dirPicker.style.display = 'none';
+                dirPickBtn.setAttribute('aria-expanded', 'false');
+            }
+
+            function chooseCurrentDir() {
+                dirInput.value = pickerParts.length ? '/' + pickerParts.join('/') : '/';
+                closeDirPicker();
+                updatePreview();
+            }
+
+            function splitSafePath(raw) {
+                const value = String(raw || '');
+                if (!value || value.indexOf('\u0000') !== -1 || value.indexOf('\\') !== -1) {
+                    throw new Error('文件路径包含非法字符');
+                }
+                const parts = value.split('/').filter(part => part.length > 0);
+                if (!parts.length) throw new Error('文件路径不合法');
+                if (parts.some(part => part === '.' || part === '..')) {
+                    throw new Error('文件路径不能包含 . 或 .. 路径段');
+                }
+                return parts;
+            }
+
+            function buildTargets() {
+                const mount = mountSelect.value;
+                if (mounts.indexOf(mount) === -1) throw new Error('请选择有效的挂载点');
+                const dirParts = splitDir();
+                const baseParts = [mount].concat(dirParts);
+                const targets = [];
+                const seen = new Set();
+                selectedItems.forEach(item => {
+                    const relParts = splitSafePath(item.relativePath);
+                    const parts = baseParts.concat(relParts);
+                    const displayPath = '/' + parts.join('/');
+                    if (seen.has(displayPath)) return;
+                    seen.add(displayPath);
+                    targets.push({
+                        file: item.file,
+                        parts: parts,
+                        url: '/' + parts.map(encodeURIComponent).join('/'),
+                        displayPath: displayPath
+                    });
+                });
+                return {
+                    targets: targets,
+                    baseUrl: '/' + baseParts.map(encodeURIComponent).join('/') + '/',
+                    baseDisplay: '/' + baseParts.join('/') + '/'
+                };
+            }
+
+            function updatePreview() {
+                try {
+                    const target = buildTargets();
+                    if (!selectedItems.length) {
+                        targetUrlEl.textContent = '-';
+                    } else if (target.targets.length === 1) {
+                        targetUrlEl.textContent = target.targets[0].url;
+                    } else {
+                        targetUrlEl.textContent = target.baseUrl + '...（' + target.targets.length + ' 个文件，按相对路径上传）';
+                    }
+                } catch (e) {
+                    targetUrlEl.textContent = '-';
+                }
+            }
+
+            function formatSize(bytes) {
+                if (!Number.isFinite(bytes)) return '-';
+                const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+                let value = bytes;
+                let i = 0;
+                while (value >= 1024 && i < units.length - 1) {
+                    value /= 1024;
+                    i++;
+                }
+                return (i === 0 ? String(value) : value.toFixed(1)) + ' ' + units[i];
+            }
+
+            function describeError(status) {
+                switch (status) {
+                    case 401: return '认证失败，或当前用户没有该挂载点的上传权限';
+                    case 403: return '无权限写入该路径（请检查目录权限）';
+                    case 405: return '当前路径不允许上传（可能上传功能未启用）';
+                    case 409: return '父路径冲突：中间路径存在同名文件';
+                    case 413: return '文件超过服务器允许的大小限制';
+                    case 507: return '服务器磁盘空间不足';
+                    default: return '上传失败（HTTP ' + status + '）';
+                }
+            }
+
+            function showResult(kind, message, url, linkLabel, details) {
+                resultEl.style.display = 'flex';
+                resultEl.className = 'result ' + (kind === 'success' ? 'success' : 'error');
+                resultEl.textContent = '';
+                const text = document.createElement('div');
+                text.textContent = message;
+                resultEl.appendChild(text);
+                if (url) {
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.textContent = (linkLabel || '打开下载链接：') + url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    resultEl.appendChild(link);
+                }
+                if (details && details.length) {
+                    const list = document.createElement('ul');
+                    list.className = 'result-details';
+                    details.forEach(line => {
+                        const li = document.createElement('li');
+                        li.textContent = line;
+                        list.appendChild(li);
+                    });
+                    resultEl.appendChild(list);
+                }
+            }
+
+            function updateSelection() {
+                if (!selectedItems.length) {
+                    selectionBox.style.display = 'none';
+                    selectionList.textContent = '';
+                    return;
+                }
+                const totalSize = selectedItems.reduce((sum, item) => sum + item.file.size, 0);
+                selectionSummary.textContent = '已选择 ' + selectedItems.length + ' 个文件，共 ' + formatSize(totalSize);
+                selectionList.textContent = '';
+                const maxShow = 200;
+                selectedItems.slice(0, maxShow).forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'selection-item';
+                    const pathEl = document.createElement('span');
+                    pathEl.className = 'selection-path';
+                    pathEl.textContent = item.relativePath;
+                    const sizeEl = document.createElement('span');
+                    sizeEl.className = 'selection-size';
+                    sizeEl.textContent = formatSize(item.file.size);
+                    row.appendChild(pathEl);
+                    row.appendChild(sizeEl);
+                    selectionList.appendChild(row);
+                });
+                if (selectedItems.length > maxShow) {
+                    const more = document.createElement('div');
+                    more.className = 'selection-item';
+                    more.textContent = '…另有 ' + (selectedItems.length - maxShow) + ' 个文件未列出';
+                    selectionList.appendChild(more);
+                }
+                selectionBox.style.display = 'block';
+            }
+
+            function setSelection(items) {
+                const unique = new Map();
+                items.forEach(item => {
+                    if (!item || !item.file) return;
+                    if (unique.has(item.relativePath)) return;
+                    unique.set(item.relativePath, item);
+                });
+                selectedItems = Array.from(unique.values());
+                resultEl.style.display = 'none';
+                resultEl.textContent = '';
+                progressWrap.style.display = 'none';
+                statusText.textContent = '';
+                updateSelection();
+                updatePreview();
+            }
+
+            function readAllDirectoryEntries(reader) {
+                return new Promise((resolve, reject) => {
+                    const all = [];
+                    function next() {
+                        reader.readEntries(batch => {
+                            if (!batch.length) {
+                                resolve(all);
+                                return;
+                            }
+                            all.push.apply(all, batch);
+                            next();
+                        }, reject);
+                    }
+                    next();
+                });
+            }
+
+            async function collectEntry(entry, prefix, out) {
+                if (!entry) return;
+                if (entry.isFile) {
+                    const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+                    out.push({ file: file, relativePath: prefix + entry.name });
+                } else if (entry.isDirectory) {
+                    const reader = entry.createReader();
+                    const children = await readAllDirectoryEntries(reader);
+                    const nextPrefix = prefix + entry.name + '/';
+                    for (const child of children) {
+                        await collectEntry(child, nextPrefix, out);
+                    }
+                }
+            }
+
+            async function collectDroppedItems(dataTransfer) {
+                const items = dataTransfer && dataTransfer.items;
+                const entries = [];
+                if (items && items.length) {
+                    for (let i = 0; i < items.length; i++) {
+                        const item = items[i];
+                        if (item.kind !== 'file') continue;
+                        const entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+                        if (entry) entries.push(entry);
+                    }
+                    if (entries.length) {
+                        const out = [];
+                        for (const entry of entries) {
+                            await collectEntry(entry, '', out);
+                        }
+                        return out;
+                    }
+                }
+                const files = (dataTransfer && dataTransfer.files) || [];
+                return Array.from(files).map(f => ({ file: f, relativePath: f.name }));
+            }
+
+            async function targetExists(url) {
+                try {
+                    const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+                    return res.ok;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            async function checkExisting(targets) {
+                const existing = new Array(targets.length);
+                let next = 0;
+                const limit = Math.min(8, targets.length);
+                const workers = [];
+                for (let w = 0; w < limit; w++) {
+                    workers.push((async () => {
+                        while (true) {
+                            const idx = next++;
+                            if (idx >= targets.length) return;
+                            existing[idx] = await targetExists(targets[idx].url);
+                        }
+                    })());
+                }
+                await Promise.all(workers);
+                return targets.filter((_, idx) => existing[idx]);
+            }
+
+            function uploadFile(file, url, username, password, onProgress) {
+                return new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('PUT', url, true);
+                    xhr.setRequestHeader('Authorization', 'Basic ' + base64Utf8(username + ':' + password));
+                    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+                    xhr.upload.onprogress = (evt) => {
+                        if (onProgress) onProgress(evt.loaded, evt.total);
+                    };
+                    xhr.onload = () => resolve({ status: xhr.status });
+                    xhr.onerror = () => reject(new Error('网络错误或连接中断'));
+                    xhr.onabort = () => reject(new Error('上传已取消'));
+                    xhr.send(file);
+                });
+            }
+
+            function setBusy(busy) {
+                isBusy = busy;
+                submitBtn.disabled = busy;
+                submitBtn.textContent = busy ? '上传中...' : '开始上传';
+                form.querySelectorAll('input, select, button').forEach(el => { el.disabled = busy; });
+                syncPickerNav();
+            }
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!cfg.uploadEnabled) {
+                    showResult('error', '上传功能未启用');
+                    return;
+                }
+                resultEl.style.display = 'none';
+                progressWrap.style.display = 'none';
+                statusText.textContent = '';
+
+                let target;
+                try {
+                    target = buildTargets();
+                } catch (err) {
+                    showResult('error', err.message);
+                    return;
+                }
+                const targets = target.targets;
+                if (!targets.length) {
+                    showResult('error', '请选择要上传的文件或目录');
+                    return;
+                }
+
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value;
+                if (!username || !password) {
+                    showResult('error', '请输入用户名和密码');
+                    return;
+                }
+
+                try {
+                    sessionStorage.setItem('mirror_username', username);
+                    sessionStorage.setItem('mirror_password', password);
+                } catch (err) { /* 存储不可用时忽略 */ }
+
+                const existing = await checkExisting(targets);
+                if (existing.length) {
+                    let confirmMsg;
+                    if (targets.length === 1) {
+                        confirmMsg = '目标文件已存在，继续将覆盖原文件：\n' + existing[0].displayPath;
+                    } else {
+                        const lines = existing.slice(0, 10).map(t => t.displayPath);
+                        if (existing.length > 10) lines.push('…另有 ' + (existing.length - 10) + ' 个文件');
+                        confirmMsg = '以下 ' + existing.length + ' 个目标文件已存在，继续将覆盖：\n' + lines.join('\n');
+                    }
+                    if (!window.confirm(confirmMsg)) {
+                        return;
+                    }
+                }
+
+                closeDirPicker();
+                setBusy(true);
+                progressWrap.style.display = 'block';
+                progressBar.style.width = '0%';
+                statusText.textContent = '准备上传...';
+
+                try {
+                    if (targets.length === 1) {
+                        const t = targets[0];
+                        try {
+                            const res = await uploadFile(t.file, t.url, username, password, (loaded, total) => {
+                                if (total > 0) {
+                                    const percent = Math.round((loaded / total) * 100);
+                                    progressBar.style.width = percent + '%';
+                                    statusText.textContent = '上传中 ' + percent + '% (' +
+                                        formatSize(loaded) + ' / ' + formatSize(total) + ')';
+                                }
+                            });
+                            if (res.status === 201 || res.status === 204) {
+                                const action = res.status === 201 ? '上传成功' : '覆盖成功';
+                                statusText.textContent = action;
+                                progressBar.style.width = '100%';
+                                showResult('success',
+                                    action + '：' + t.displayPath + '（' + formatSize(t.file.size) + '）',
+                                    t.url);
+                            } else {
+                                statusText.textContent = '';
+                                showResult('error', describeError(res.status));
+                            }
+                        } catch (err) {
+                            statusText.textContent = '';
+                            showResult('error', err.message || '上传失败');
+                        }
+                    } else {
+                        const totalBytes = targets.reduce((sum, t) => sum + t.file.size, 0);
+                        let completedBytes = 0;
+                        const successItems = [];
+                        const failures = [];
+                        for (let i = 0; i < targets.length; i++) {
+                            const t = targets[i];
+                            statusText.textContent = '上传中 (' + (i + 1) + '/' + targets.length + ')：' + t.displayPath;
+                            try {
+                                const res = await uploadFile(t.file, t.url, username, password, (loaded) => {
+                                    const done = totalBytes > 0 ? Math.min(completedBytes + loaded, totalBytes) : 0;
+                                    const percent = totalBytes > 0 ? Math.round((done / totalBytes) * 100) : 0;
+                                    progressBar.style.width = percent + '%';
+                                    statusText.textContent = '上传中 (' + (i + 1) + '/' + targets.length + ') ' +
+                                        percent + '%：' + t.displayPath;
+                                });
+                                if (res.status === 201 || res.status === 204) {
+                                    successItems.push(t);
+                                } else {
+                                    failures.push(t.displayPath + '：' + describeError(res.status));
+                                }
+                            } catch (err) {
+                                failures.push(t.displayPath + '：' + (err.message || '上传失败'));
+                            }
+                            completedBytes += t.file.size;
+                            if (totalBytes > 0) {
+                                progressBar.style.width = Math.round((completedBytes / totalBytes) * 100) + '%';
+                            }
+                        }
+                        progressBar.style.width = '100%';
+                        if (!failures.length) {
+                            statusText.textContent = '全部上传成功';
+                            showResult('success',
+                                '已上传 ' + successItems.length + ' 个文件（共 ' + formatSize(totalBytes) + '）',
+                                target.baseUrl,
+                                '打开目标目录：');
+                        } else {
+                            statusText.textContent = '完成，' + failures.length + ' 个文件失败';
+                            const sample = failures.slice(0, 50);
+                            if (failures.length > 50) sample.push('…另有 ' + (failures.length - 50) + ' 个失败项未列出');
+                            showResult('error',
+                                '成功 ' + successItems.length + ' 个，失败 ' + failures.length + ' 个',
+                                null,
+                                null,
+                                sample);
+                        }
+                    }
+                } finally {
+                    setBusy(false);
+                }
+            });
+
+            fileInput.addEventListener('change', () => {
+                if (isBusy) return;
+                const files = Array.from(fileInput.files || []);
+                fileInput.value = '';
+                setSelection(files.map(f => ({ file: f, relativePath: f.name })));
+            });
+
+            dirFilesInput.addEventListener('change', () => {
+                if (isBusy) return;
+                const files = Array.from(dirFilesInput.files || []);
+                dirFilesInput.value = '';
+                setSelection(files.map(f => ({
+                    file: f,
+                    relativePath: f.webkitRelativePath || f.name
+                })));
+            });
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('dragging');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('dragging');
+                });
+            });
+            dropZone.addEventListener('drop', async e => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (isBusy) return;
+                let items;
+                try {
+                    items = await collectDroppedItems(e.dataTransfer);
+                } catch (err) {
+                    showResult('error', '读取拖入内容失败：' + (err.message || err));
+                    return;
+                }
+                if (!items.length) {
+                    showResult('error', '未检测到可上传的文件（空目录会被跳过）');
+                    return;
+                }
+                fileInput.value = '';
+                dirFilesInput.value = '';
+                setSelection(items);
+            });
+
+            window.addEventListener('dragover', e => { e.preventDefault(); });
+            window.addEventListener('drop', e => { e.preventDefault(); });
+
+            dirInput.addEventListener('click', openDirPicker);
+            dirInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && pickerOpen) {
+                    e.preventDefault();
+                    pickerParts = parseDirForPicker();
+                    loadDirPicker();
+                }
+            });
+            dirPickBtn.addEventListener('click', () => {
+                if (pickerOpen) closeDirPicker();
+                else openDirPicker();
+            });
+            dirPickerRootBtn.addEventListener('click', () => {
+                if (isBusy) return;
+                pickerParts = [];
+                loadDirPicker();
+            });
+            dirPickerUpBtn.addEventListener('click', () => {
+                if (isBusy || !pickerParts.length) return;
+                pickerParts.pop();
+                loadDirPicker();
+            });
+            dirPickerChooseBtn.addEventListener('click', () => {
+                if (isBusy) return;
+                chooseCurrentDir();
+            });
+            dirPickerCloseBtn.addEventListener('click', closeDirPicker);
+            document.addEventListener('click', e => {
+                if (!pickerOpen) return;
+                const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+                if (path.indexOf(dirField) !== -1 || dirField.contains(e.target)) return;
+                closeDirPicker();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && pickerOpen) closeDirPicker();
+            });
+
+            initMounts();
+            try {
+                const savedUser = sessionStorage.getItem('mirror_username');
+                const savedPass = sessionStorage.getItem('mirror_password');
+                if (savedUser) usernameInput.value = savedUser;
+                if (savedPass) passwordInput.value = savedPass;
+            } catch (err) { /* 存储不可用时忽略 */ }
+            updatePreview();
+
+            if (!cfg.uploadEnabled) {
+                document.getElementById('disabled-notice').style.display = 'block';
+                form.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
+            }
+
+            mountSelect.addEventListener('change', () => {
+                updatePreview();
+                if (pickerOpen) {
+                    pickerParts = [];
+                    loadDirPicker();
+                }
+            });
+            dirInput.addEventListener('input', () => {
+                updatePreview();
+                if (!pickerOpen) return;
+                if (pickerInputTimer) clearTimeout(pickerInputTimer);
+                pickerInputTimer = setTimeout(() => {
+                    pickerInputTimer = null;
+                    if (!pickerOpen) return;
+                    pickerParts = parseDirForPicker();
+                    loadDirPicker();
+                }, 300);
+            });
+        })();
+    </script>
+</body>
+</html>

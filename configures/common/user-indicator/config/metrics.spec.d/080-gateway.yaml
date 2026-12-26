@@ -1,0 +1,35 @@
+version: 1.3.3
+owners: [platform-team]
+categories: [gateway]
+indicators:
+  # ---- 统一口径（SLO 用；若主 Spec 已定义 http_request_duration_seconds 则跳过重复定义）----
+  - name: http_requests_total
+    displayName: API 请求总数
+    category: gateway
+    valueType: counter
+    unit: times
+    labels: [route, path, method]
+    keywords: [status_code, service]
+    status: active
+
+  - name: http_request_duration_seconds
+    displayName: API 请求时延
+    category: gateway
+    valueType: histogram
+    unit: s
+    bucketBounds: [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 30]
+    labels: [route, path]
+    keywords: [service]
+    status: active
+
+  # ---- 网关瞬时指标 ----
+  # 源：APISIX apisix_nginx_http_current_connections，上报统一命名为 http_current_connections。
+  - name: http_current_connections
+    displayName: 网关当前连接数
+    category: gateway
+    valueType: gauge
+    gaugeAgg: last
+    unit: count
+    labels: []
+    keywords: [state, service]
+    status: active

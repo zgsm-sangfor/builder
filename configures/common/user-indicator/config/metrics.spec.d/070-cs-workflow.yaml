@@ -1,0 +1,47 @@
+# Drop-in 片段：cs-workflow 工作流可观测指标（E2E 验证登记）
+owners: [cs-workflow]
+version: 1.1.3
+indicators:
+  - { name: workflow_runs_created_total, displayName: 工作流创建总数, category: workflow, valueType: counter, unit: times, labels: [], status: active }
+  - { name: workflow_runs_total, displayName: 工作流终态总数, category: workflow, valueType: counter, unit: times, labels: [result], status: active }
+  - { name: workflow_runs, displayName: 工作流水位, category: workflow, valueType: gauge, gaugeAgg: last, unit: count, labels: [status], status: active }
+  - { name: agents, displayName: 数智人状态, category: agent, valueType: gauge, gaugeAgg: last, unit: count, labels: [status], status: active }
+  - { name: workflow_run_duration_seconds, bucketBounds: [60, 300, 900, 1800, 3600, 14400, 86400],  displayName: 工作流执行时长, category: workflow, valueType: histogram, unit: seconds, labels: [], status: active }
+  - { name: workflow_run_queue_wait_seconds, bucketBounds: [30, 120, 600, 1800, 3600, 21600, 86400],  displayName: 工作流排队时长, category: workflow, valueType: histogram, unit: seconds, labels: [], status: active }
+  - { name: workflow_node_runs_total, displayName: 节点运行结果, category: workflow, valueType: counter, unit: times, labels: [attempt_class, result], status: active }
+  - { name: workflow_failures_total, displayName: 失败归因, category: workflow, valueType: counter, unit: times, labels: [cause_class, interrupt_reason], status: active }
+  - { name: workflow_node_reviews_total, displayName: 审核结论, category: review, valueType: counter, unit: times, labels: [result], status: active }
+  - { name: workflow_node_duration_seconds, bucketBounds: [60, 300, 900, 1800, 3600, 14400, 86400],  displayName: 节点时长, category: workflow, valueType: histogram, unit: seconds, labels: [phase, actor], status: active }
+  - { name: workflow_task_duration_seconds, bucketBounds: [30, 120, 600, 1800, 3600, 21600, 86400],  displayName: 任务时长, category: workflow, valueType: histogram, unit: seconds, labels: [span], status: active }
+  - { name: runtime_online_seconds_total, displayName: 运行时在线秒数, category: agent, valueType: counter, unit: seconds, labels: [runtime_mode], status: active }
+  - { name: runtime_offline_total, displayName: 运行时离线次数, category: agent, valueType: counter, unit: times, labels: [runtime_mode], status: active }
+  - { name: runtime_offline_duration_seconds, bucketBounds: [60, 300, 900, 1800, 3600, 14400, 86400],  displayName: 运行时离线时长, category: agent, valueType: histogram, unit: seconds, labels: [runtime_mode], status: active }
+  - name: workflow_step_duration_seconds
+    displayName: 工作流执行步骤耗时
+    category: workflow
+    valueType: gauge
+    gaugeAgg: last
+    unit: seconds
+    labels: [step]
+    # 工作流看板所需的归因维度。客户端以 labels.wf_* 上报，此处的 keywords
+    # 声明使其写入 ES 的 keywords.*（keyword 类型、可索引），而非 flattened 的 labels。
+    keywords:
+      - wf_result
+      - wf_result_class
+      - wf_result_raw
+      - wf_status
+      - wf_outcome
+      - wf_task_status
+      - wf_cause_class
+      - wf_cause_class_coalesced
+      - wf_failure_reason
+      - wf_phase
+      - wf_workspace_id
+      - wf_workflow_id
+      - wf_workflow_run_id
+      - wf_runtime_id
+      - wf_task_id
+      - wf_model_id
+      - wf_tool_name
+      - wf_schema_ver
+    status: active

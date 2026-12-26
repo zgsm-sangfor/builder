@@ -59,6 +59,41 @@ chatIndicatorConfig:
   metricsSize: 50
   processTimeOut: 5000
 
+# 统一指标上报（v2）：启用后注册 v2 路由，并在启动时创建 esIndex 对应的数据流。
+# 不配置时 enable 默认 false，costrict-admin 的 v2 指标查询会因索引不存在而报 404。
+unifiedMetricsConfig:
+  enable: true
+  esIndex: "costrict_metrics_unified_v1"
+  # 与 costrict-admin 的 user_indicator.internal_token 保持一致；
+  # 留空时内部接口 fail-closed，拒绝所有请求。
+  internalToken: "costrict-user-indicator-token"
+  processTimeOut: 10000
+  rateLimit:
+    enable: false
+  rollup:
+    enable: false
+  lifecycle:
+    rawRetentionDays: 15
+    queryThresholdDays: 7
+
+# ============================================================
+# 指标 Spec（口径）配置
+# 主文件定义分类词表 / 标签词表与基线指标，metrics.spec.d 目录下的
+# *.yaml 片段按 priority 升序合并，同名指标冲突需显式 override: true。
+# 支持热更新（轮询 + SIGHUP + /internal/.../spec/reload），无需重启。
+# 环境变量覆盖：METRICS_SPEC_PATH / METRICS_SPEC_DIR /
+#               METRICS_SPEC_WATCH / METRICS_SPEC_FALLBACK(strict)
+# ============================================================
+metricsSpecConfig:
+  enable: true
+  path: "/app/config/metrics.spec.yaml"
+  dir: 
+    - "/app/config/metrics.spec.d"
+  writeDir: "/app/data/metrics.spec.d"
+  watch: true
+  watchIntervalSeconds: 2
+  failFast: false                # false：加载失败回退内置默认 Spec；true：拒绝启动
+
 rawDumpConfig:
   enable: true
   blobStorageType: "disk"

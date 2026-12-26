@@ -175,7 +175,7 @@ OUT_APPS_ENV="${WORK_DIR}.apps.env"
 # 安装结束时构建的记录所有环境变量，可供docker-compose.yml使用的变量文件
 OUT_DOT_ENV="${WORK_DIR}.env"
 # 安装过程记录的配置(安装目录)
-IN_INSTALL_ENV="/root/.costrict.install.env"
+IN_INSTALL_ENV="/etc/.costrict.install.env"
 # 出厂预设的配置costrict.env.in，经过了本地化处理(比如重新生成密码)
 IN_COSTRICT_ENV="${WORK_DIR}.costrict.env"
 # 管理员配置，输出到.env的末尾，即，允许管理员手动重置任一变量

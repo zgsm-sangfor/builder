@@ -26,8 +26,8 @@
       "file_count": 0
     },
     "costrict-admin-backend": {
-      "version": "1.0.127",
-      "checksum": "29e9700592dff297f4bbbf86056d244197ed2d0adf95b76669ae01a321bec86d",
+      "version": "1.0.129",
+      "checksum": "14dfa76f0178d09b1d4952792417751d7a6ae0195cdf3044590306e39b3ef29f",
       "file_count": 4
     },
     "costrict-admin-frontend": {
@@ -41,8 +41,8 @@
       "file_count": 1
     },
     "firmware": {
-      "version": "1.0.146",
-      "checksum": "4954bcdd11231608b975985bea37b5373408c67e8e171e7b89c9f3dd6209623e",
+      "version": "1.0.147",
+      "checksum": "92c52a4322ecae8ee3cfb7437fbe26ed06bb89886536533b6445f02dd3079264",
       "file_count": 34
     },
     "frontend": {
@@ -166,8 +166,8 @@
       "file_count": 4
     },
     "costrict-system": {
-      "version": "1.0.312",
-      "checksum": "ddf81516911baf6c168e5cf4467eaa0f21d20c7a09489c8f94d112fab1303053",
+      "version": "1.0.315",
+      "checksum": "1e5cef086f7533dd75249436f72fb7cbb938b916f0737d9901b884067d89be4a",
       "file_count": 1
     },
     "costrict-license-sdk": {
@@ -206,9 +206,9 @@
       "file_count": 6
     },
     "user-indicator": {
-      "version": "1.0.13",
-      "checksum": "2c4cdc4449d4a36e291c065d65173c6c85a4e21a912f23e16256443e8a18c155",
-      "file_count": 7
+      "version": "1.0.16",
+      "checksum": "37c04db904d49d66494f7ef2e9ec3b2b861c7b44824497caafce15d5d26479d4",
+      "file_count": 15
     },
     "costrict-serve": {
       "version": "1.0.96",

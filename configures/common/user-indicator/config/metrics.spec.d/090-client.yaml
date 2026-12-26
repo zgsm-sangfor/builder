@@ -1,0 +1,75 @@
+categories:
+- client
+indicators:
+- category: client
+  displayName: cs-bridge 会话完成数
+  labels:
+  - agent_type
+  - status
+  name: cs_bridge_sessions_total
+  status: active
+  unit: count
+  valueType: counter
+- category: client
+  displayName: cs-bridge 会话错误数
+  labels:
+  - agent_type
+  - error_type
+  name: cs_bridge_session_errors_total
+  status: active
+  unit: count
+  valueType: counter
+- category: client
+  displayName: cs-bridge 工具调用耗时
+  labels:
+  - agent_type
+  - status
+  - tool_type
+  - tool_name
+  name: cs_bridge_session_tool_duration_seconds
+  status: active
+  unit: seconds
+  valueType: gauge
+  gaugeAgg: sum
+- category: client
+  displayName: cs-bridge 模型请求数
+  labels:
+  - agent_type
+  - status
+  - model_id
+  name: cs_bridge_session_model_requests_total
+  status: active
+  unit: count
+  valueType: counter
+- category: client
+  displayName: cs-bridge 模型请求耗时
+  labels:
+  - agent_type
+  - status
+  name: cs_bridge_session_model_duration_seconds
+  status: active
+  unit: seconds
+  valueType: gauge
+  gaugeAgg: sum
+- category: client
+  displayName: cs-bridge 单次模型请求 Token 使用量
+  labels:
+  - agent_type
+  - token_type
+  - model_id
+  name: cs_bridge_session_model_tokens
+  status: active
+  unit: tokens
+  valueType: gauge
+  gaugeAgg: sum
+- category: client
+  displayName: cs-bridge Token 使用量（旧累计指标）
+  labels:
+  - agent_type
+  - token_type
+  - model_id
+  name: cs_bridge_session_tokens_total
+  status: deprecated
+  unit: tokens
+  valueType: counter
+version: 1.3.1

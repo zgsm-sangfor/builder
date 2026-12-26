@@ -29,7 +29,7 @@ gen_env_files() {
 }
 
 load_install_env() {
-    local install_env_file="/root/.costrict.install.env"
+    local install_env_file="/etc/.costrict.install.env"
     log "INFO" "读取安装环境配置: $install_env_file"
     if [[ -f "$install_env_file" ]]; then
         source "$install_env_file"

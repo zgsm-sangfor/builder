@@ -49,7 +49,7 @@ show_usage() {
         -h, --help         显示帮助信息
     
     说明:
-        安装目录和数据路径从安装环境文件 /root/.costrict.install.env 中读取。
+        安装目录和数据路径从安装环境文件 /etc/.costrict.install.env 中读取。
     
     示例:
         $0                                          # 卸载系统

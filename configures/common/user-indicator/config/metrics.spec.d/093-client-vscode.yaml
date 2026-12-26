@@ -1,0 +1,455 @@
+# VS Code 插件稳定性指标 Spec 候选（登记清单，尚非已发布登记）
+#
+# 来源：vscode-plugin-stability-metrics.md §1 指标目录 + 登记约定；格式模板对齐
+# user-indicator-spec.md §配置组织：主文件 + Drop-in 目录 的组合机制，结构与 JetBrains 版
+# （jetbrains-plugin-stability-metrics-spec.yaml）逐条对称。正式登记在 cs-cloud
+# 配置仓库按本清单生成、校验并联调，不将本文件原样部署。
+#
+# 约定与取舍：
+#   - category 复用 client；owners 按实际团队调整；version 为示意，不覆盖主 Spec 版本。
+#   - 全部 _duration_seconds 为 histogram，bucketBounds 沿用指标文档引用的四张桶表
+#     （升序、不含 +Inf）：A 初始化/加载/可用/连接/恢复/会话/交互；B 安装/启动/凭据；
+#     C RPC/IDE操作；D webview 探针/渲染。
+#   - 公共维度统一取 ide_product/ide_build_major/os_family/connection_provider/mode/side，
+#     另增补 plugin_env（本地 env=dev/test 与 prod 隔离的受控标签）。
+#     本插件取值约束：ide_product 恒 vscode；mode 恒 monolith（远程扩展主机 v1 文档化
+#     为未接入）；side ∈ {extension_host, webview}；connection_provider=cs-cloud。
+#   - label 受控取值以 vscode-stability-design.md §4 字典为准，需在对应指标定义的
+#     labels 中声明；client_type 取值 vscode 同样在指标定义中声明（application=
+#     costrict-plugin 与 JetBrains 版共用，无需重复新增）。
+#   - 与 JetBrains 版的词表分叉（cs-cloud 不得假设两边一致）：
+#       * api_group：本插件取值 session/permission/question/event/agent/provider/file/other
+#         （JetBrains 版为 profile/config/session/workspace/mcp/other）——按 source 各自
+#         登记受控词表。
+#       * operation（M23）：open_file/open_diff/execute_command/switch_git_branch/switch_workspace。
+#       * error_class（M14）：JS 侧闭集 type_error/range_error/syntax_error/reference_error/
+#         network_error/abort_error/other。
+#   - M09/M10 UNSUPPORTED（cloud ui mode 无 CLI 下载/迁移门业务路径），不登记、不伪造零值。
+#   - telemetry_dropped_total 的 reason 取值（2026-09-23 对齐 JetBrains health 改造，
+#     cs-cloud 端 Spec 登记前置清单同款）：invalid/contention/capacity/policy/oversize/
+#     evicted/failure。VS Code 侧映射：contention 含激活窗口期 standby/停机后到达的
+#     admission 丢弃；capacity 含队列满与存储预算满；evicted 含内存档位牺牲者与文件
+#     预算重写淘汰行；failure 为 failure 档准入拒绝（唯一触发 quality=degraded 的类）。
+#   - telemetry_quality 登记为 gauge（对齐 JetBrains spec 1.1.0）：good=0/degraded=1，
+#     由 telemetry.health 的 quality 字段直投；degraded ⟺ 累计 drop_failure>0（消费端
+#     可交叉校验）。checkpoint/last_flush_time 为关闭时 flush 取证字段（unclean 归因
+#     用），无指标。
+#   - M20 无 violation 概念（无 EDT 断言等价物，设计明确不从延迟推断违规），只登记
+#     delay 直方图与 stall 计数；直方图仅消费 validity=valid 样本（消费端过滤）。
+#   - M18 维度名映射与 JetBrains 版一致：事实键 dispose_source → 指标 label 名 source。
+#   - M11 会话维度命名 session_mode，避免与公共维度 mode 同名冲突。
+#   - device_id 默认不进指标 labels（高基数治理；如需按设备关联再单独登记为受控 label）。
+#   - M17（两出口自观测）由 cs-cloud 在其配置仓库登记，不在本文件。
+version: 1.1.5
+owners: [ide-team]
+indicators:
+
+  # ---- M01 面板能否打开（stage: resolve/html/ready） ----
+  - name: vscode_plugin_webview_setup_total
+    displayName: webview 面板初始化完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage]
+    status: active
+  - name: vscode_plugin_webview_setup_duration_seconds
+    displayName: webview 面板初始化耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+
+  # ---- M02 所需配置和资料能否加载（trigger: initial/recovery/reload） ----
+  - name: vscode_plugin_panel_load_total
+    displayName: 面板内容加载完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, trigger, reason]
+    status: active
+  - name: vscode_plugin_panel_load_duration_seconds
+    displayName: 面板内容加载耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, trigger, reason]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+
+  # ---- M03 打开后能否真正使用（60s deadline，五条件） ----
+  - name: vscode_plugin_readiness_total
+    displayName: 打开插件后到达可用状态的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, reason]
+    status: active
+  - name: vscode_plugin_readiness_duration_seconds
+    displayName: 打开插件后到达可用状态的耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, reason]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+
+  # ---- M04 连接本地服务是否可靠（逻辑层 + attempt 诊断层，六步发现链 stage） ----
+  - name: vscode_plugin_connection_total
+    displayName: 逻辑连接完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, trigger, stage, error_code]
+    status: active
+  - name: vscode_plugin_connection_duration_seconds
+    displayName: 逻辑连接耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, trigger, stage, error_code]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+  - name: vscode_plugin_connection_attempt_total
+    displayName: 连接真实尝试次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage, error_code]
+    status: active
+  - name: vscode_plugin_connection_attempt_duration_seconds
+    displayName: 连接尝试耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage, error_code]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+
+  # ---- M05 工作会不会中断，能否自动恢复 ----
+  - name: vscode_plugin_connection_disconnect_total
+    displayName: 连接意外断开次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, reason]
+    status: active
+  - name: vscode_plugin_connection_recovery_total
+    displayName: 断线恢复完成的区间数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, reason, result, intervention]
+    status: active
+  - name: vscode_plugin_connection_recovery_duration_seconds
+    displayName: 断线恢复耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, reason, result, intervention]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+
+  # ---- M06 组件能否获取（csc.detect：可获取性观测，插件不发起安装，无 package_manager 维度） ----
+  - name: vscode_plugin_csc_detect_total
+    displayName: csc 组件可获取性检测完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, error_code]
+    status: active
+  - name: vscode_plugin_csc_detect_duration_seconds
+    displayName: csc 组件可获取性检测耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, error_code]
+    bucketBounds: [0.25, 1, 2, 5, 10, 30, 60, 120, 180, 300, 600]
+    status: active
+
+  # ---- M07 装好后能否启动服务（stage: spawn/exit/health） ----
+  - name: vscode_plugin_csc_start_total
+    displayName: 服务启动完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage, error_code]
+    status: active
+  - name: vscode_plugin_csc_start_duration_seconds
+    displayName: 服务启动耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage, error_code]
+    bucketBounds: [0.25, 1, 2, 5, 10, 30, 60, 120, 180, 300, 600]
+    status: active
+
+  # ---- M08 cs-cloud 凭据是否就绪（stage: probe/wait） ----
+  - name: vscode_plugin_credentials_ready_total
+    displayName: 凭据就绪检测完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage, error_code]
+    status: active
+  - name: vscode_plugin_credentials_ready_duration_seconds
+    displayName: 凭据就绪等待耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, result, stage, error_code]
+    bucketBounds: [0.25, 1, 2, 5, 10, 30, 60, 120, 180, 300, 600]
+    status: active
+
+  # ---- M09/M10 UNSUPPORTED：cloud ui mode 无备用 CLI 下载路径、无升级迁移门。
+  #      不登记指标、不伪造零值；看板按"无数据"展示并单列覆盖缺口。 ----
+
+  # ---- M11 返回会话后能否继续工作（session_mode 与公共维度 mode 区分） ----
+  - name: vscode_plugin_session_open_total
+    displayName: 新建会话完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, session_mode, result, stage]
+    status: active
+  - name: vscode_plugin_session_open_duration_seconds
+    displayName: 新建会话耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, session_mode, result, stage]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+  - name: vscode_plugin_session_restore_total
+    displayName: 会话恢复完成的操作数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, session_mode, result, stage]
+    status: active
+  - name: vscode_plugin_session_restore_duration_seconds
+    displayName: 会话恢复耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, session_mode, result, stage]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+
+  # ---- M12 常用按钮操作能否完成（action: prompt_submit/stop/permission_reply/question_reply/question_reject） ----
+  - name: vscode_plugin_action_total
+    displayName: 常用操作完成的次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, action, result, cause]
+    status: active
+  - name: vscode_plugin_action_duration_seconds
+    displayName: 常用操作耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, action, result, cause]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 180]
+    status: active
+
+  # ---- M13 使用期间有多少时间不可用（state: ready/connecting/blocked/error） ----
+  - name: vscode_plugin_active_seconds_total
+    displayName: 面板活跃观察时长
+    category: client
+    valueType: counter
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, state]
+    status: active
+  - name: vscode_plugin_unavailable_seconds_total
+    displayName: 面板活跃期间不可用时长
+    category: client
+    valueType: counter
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, state]
+    status: active
+
+  # ---- M14 有多少次运行受到异常影响（error_class: JS 闭集；component: host/webview/collector） ----
+  - name: vscode_plugin_error_total
+    displayName: 影响运行的异常次数（同 fault 去重）
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, component, error_class, handled]
+    status: active
+
+  # ---- M15 是否读不懂服务返回的数据（transport: sse/http；stage: decode/apply） ----
+  - name: vscode_plugin_protocol_error_total
+    displayName: 协议解码或应用错误次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, transport, stage, error_code]
+    status: active
+
+  # ---- M18 活跃会话是否遇到服务释放（事实键 dispose_source → 指标 label 名 source） ----
+  - name: vscode_plugin_session_dispose_risk_total
+    displayName: 活跃会话遇到服务释放的次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, source]
+    status: active
+
+  # ---- M19 前后端通信是否慢或失败（proxyFetch 层；api_group 词表与 JetBrains 版分叉，见头部说明） ----
+  - name: vscode_plugin_rpc_request_total
+    displayName: 主机侧代理 RPC 请求次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, api_group, result]
+    status: active
+  - name: vscode_plugin_rpc_duration_seconds
+    displayName: 主机侧代理 RPC 耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, api_group, result]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30]
+    status: active
+
+  # ---- M20 使用期间界面是否卡顿（webview 主线程分发延迟；无 violation 概念；
+  #      直方图仅消费 validity=valid 样本，消费端过滤；succeed 与 stall 均插件侧合并/产出） ----
+  - name: vscode_plugin_webview_delay_duration_seconds
+    displayName: webview 主线程分发延迟分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    bucketBounds: [0.001, 0.004, 0.008, 0.016, 0.032, 0.05, 0.1, 0.25, 0.5, 1, 2, 5]
+    status: active
+  - name: vscode_plugin_webview_stall_total
+    displayName: 观测到的 webview 卡顿区间数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    status: active
+
+  # ---- M21 内容到达后界面更新是否及时（batch_size_bucket: 1/2-5/6-20/21-100/100+） ----
+  - name: vscode_plugin_render_apply_duration_seconds
+    displayName: 渲染批次应用耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, component, batch_size_bucket]
+    bucketBounds: [0.001, 0.004, 0.008, 0.016, 0.032, 0.05, 0.1, 0.25, 0.5, 1, 2, 5]
+    status: active
+  - name: vscode_plugin_render_failure_total
+    displayName: 渲染批次应用失败次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, component, batch_size_bucket]
+    status: active
+
+  # ---- M23 插件提供的 IDE 能力是否可靠（operation 词表与 JetBrains 版分叉，见头部说明） ----
+  - name: vscode_plugin_ide_operation_total
+    displayName: 插件 IDE 能力操作完成次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, operation, result]
+    status: active
+  - name: vscode_plugin_ide_operation_duration_seconds
+    displayName: 插件 IDE 能力操作耗时分布
+    category: client
+    valueType: histogram
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, operation, result]
+    bucketBounds: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30]
+    status: active
+
+  # ---- M24 长时间使用是否出现资源增长（resource: webview/subscription/child_process） ----
+  - name: vscode_plugin_owned_resources
+    displayName: 插件自有资源数量
+    category: client
+    valueType: gauge
+    gaugeAgg: last
+    unit: count
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, resource]
+    status: active
+
+  # ---- M16 监控是否漏采或积压（VS Code 侧新增 webview 桥溢出计数） ----
+  - name: vscode_plugin_observation_total
+    displayName: 运行与操作的观测终态计数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, phase]
+    status: active
+  - name: vscode_plugin_telemetry_dropped_total
+    displayName: 采集丢弃的事实条数
+    category: client
+    valueType: counter
+    unit: records
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, reason]
+    # reason 受控取值：invalid / contention / capacity / policy /
+    # oversize / evicted / failure。来源 telemetry.health 的 drop_* 增量键。
+    # drop/write_error 为采集链路整体计数、不分 wire channel（health 事实无按渠道拆分），
+    # 与 JetBrains 版一致不带 channel 维度。
+    status: active
+  - name: vscode_plugin_telemetry_write_error_total
+    displayName: 采集写入失败次数
+    category: client
+    valueType: counter
+    unit: times
+    # 整体计数，不分 wire channel（同 dropped_total，对齐 JetBrains 版）。
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    status: active
+  - name: vscode_plugin_telemetry_quality
+    displayName: 采集质量状态
+    category: client
+    valueType: gauge
+    gaugeAgg: last
+    unit: score
+    # good=0 / degraded=1；degraded 期间该 run 的精确成功率不可信（设计 §7.1）。
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    status: active
+  - name: vscode_plugin_webview_buffer_full_total
+    displayName: webview 桥批次溢出丢弃计数
+    category: client
+    valueType: counter
+    unit: records
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    status: active
+  - name: vscode_plugin_outbox_depth_bytes
+    displayName: 待交接数据大小
+    category: client
+    valueType: gauge
+    gaugeAgg: last
+    unit: bytes
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    status: active
+  - name: vscode_plugin_outbox_oldest_age_seconds
+    displayName: 待交接数据最老年龄
+    category: client
+    valueType: gauge
+    gaugeAgg: last
+    unit: seconds
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    status: active
+
+  # ---- M17 数据何时进入上报服务：由 cs-cloud 在其配置仓库登记，不在本文件 ----
+
+  # ---- M22 运行是否正常结束（end_kind: app_close/unload；unclean 归入 phase 维度于 observation_total） ----
+  - name: vscode_plugin_run_started_total
+    displayName: 采集运行开始次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env]
+    status: active
+  - name: vscode_plugin_run_end_total
+    displayName: 采集运行结束次数
+    category: client
+    valueType: counter
+    unit: times
+    labels: [ide_product, ide_build_major, os_family, connection_provider, mode, side, plugin_env, end_kind]
+    status: active

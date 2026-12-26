@@ -1,0 +1,33 @@
+# 统一指标 Spec 主文件
+#
+# 主文件负责声明：
+#   - version：占位字段，不参与快照版本计算——快照版本 = 全部来源文件
+#     （主文件 + Drop-in 片段）最大 mtime 的 Unix 秒字符串，任何文件变更自动前进
+#     （见 pkg/metricsspec/loader.go merge()）。该字段仅在 POST /spec/files 以
+#     overwrite=1 覆盖已有片段时用于"严格大于"单调校验
+#   - categories：分类词表（指标 category 必须在此枚举内）
+#
+# 说明：
+#   - 指标可携带的标签键由各指标定义的 labels / keywords 声明，写入时按指标校验；
+#     labels 存储为 ES flattened 类型（不支持 terms 聚合），
+#     keywords 存储为 ES keyword 类型（支持 terms 聚合），适用于需要聚合分析的维度
+#
+# 实际指标清单由 metrics.spec.d/ 目录下的片段组合而成，
+# 片段按文件名升序依次合并；同名指标冲突需显式 override: true。
+#
+# 公共维度（tenant / env / traffic_source / dept_path / client_type /
+# client_version / application / scenario）由服务端富化，任何指标均可携带，无需登记。
+version: 1.0.0
+owners: [platform-team]
+
+categories:
+  - efficiency
+  - quality
+  - service
+  - agent
+  - workflow
+  - client
+  - gateway
+  - llm
+  - chat
+  - review

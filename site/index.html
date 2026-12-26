@@ -9,9 +9,12 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
         .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
-        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #333; }
+        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #333; gap: 16px; }
         h1 { font-size: 24px; font-weight: 500; color: #fff; }
         .subtitle { color: #666; font-size: 14px; }
+        .header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+        .upload-btn { display: none; align-items: center; gap: 6px; padding: 8px 14px; background: #2563eb; color: #fff; border-radius: 6px; text-decoration: none; font-size: 14px; white-space: nowrap; transition: background 0.2s; }
+        .upload-btn:hover { background: #1d4ed8; }
 
         .breadcrumb { display: flex; align-items: center; gap: 4px; padding: 12px 20px; background: #0f1629; border-radius: 8px; margin-bottom: 16px; font-size: 14px; overflow-x: auto; white-space: nowrap; }
         .breadcrumb-item { color: #888; cursor: pointer; padding: 6px 10px; border-radius: 4px; transition: all 0.2s; }
@@ -34,7 +37,7 @@
         .folder-icon { color: #f0ad4e; }
         .file-icon { color: #5bc0de; }
         .docker-icon { width: 1.1em; height: 1.1em; color: #2496ed; vertical-align: -0.15em; }
-        .file-name { color: #fff; text-decoration: none; }
+        .file-name { color: #fff; text-decoration: none; word-break: break-all; }
         tr.folder-row .file-name { color: #4A90D9; }
 
         .size { color: #666; font-size: 13px; width: 120px; text-align: right; }
@@ -60,7 +63,10 @@
     <div class="container">
         <header>
             <h1>📁 文件管理器</h1>
-            <span class="subtitle">点击文件夹进入 | 点击文件名下载</span>
+            <div class="header-right">
+                <span class="subtitle">点击文件夹进入 | 点击文件名下载</span>
+                <a id="upload-entry" class="upload-btn" href="/upload.html">📤 上传文件</a>
+            </div>
         </header>
 
         <div class="breadcrumb" id="breadcrumb"></div>
@@ -74,7 +80,10 @@
         </div>
     </div>
 
+    <script src="/config.js"></script>
     <script>
+        window.MIRROR_CONFIG = window.MIRROR_CONFIG || { uploadEnabled: false, mounts: [] };
+
         const DOCKER_ICON = `<svg class="docker-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>`;
 
         const MOUNTS = [
@@ -85,6 +94,25 @@
 
         let currentPath = [];
         let fileCache = {};
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, c => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[c]));
+        }
+
+        function attrArg(pathArray) {
+            return escapeHtml(JSON.stringify(pathArray));
+        }
+
+        function buildUrl(pathArray, isDir) {
+            const encoded = pathArray.map(encodeURIComponent).join('/');
+            return '/' + encoded + (isDir ? '/' : '');
+        }
 
         async function fetchDir(url) {
             if (fileCache[url]) return fileCache[url];
@@ -97,15 +125,25 @@
             return doc;
         }
 
+        function decodeHrefName(value) {
+            try {
+                return decodeURIComponent(value);
+            } catch (e) {
+                return value;
+            }
+        }
+
         function parseDir(doc) {
             const items = [];
             const links = doc.querySelectorAll('a');
             links.forEach(link => {
                 const href = link.getAttribute('href');
                 if (!href || href === '../' || href === '/') return;
+                const isDir = href.endsWith('/');
+                const rawName = href.replace(/\/$/, '');
                 items.push({
-                    name: href.replace(/\/$/, ''),
-                    isDir: href.endsWith('/'),
+                    name: decodeHrefName(rawName),
+                    isDir: isDir,
                     href: href
                 });
             });
@@ -121,26 +159,28 @@
             return MOUNTS.find(m => m.name === pathParts[0]) || null;
         }
 
-        function getBaseUrl(pathParts) {
-            if (pathParts.length === 0) return '/';
-            return '/' + pathParts[0] + '/';
-        }
-
-        function getRelativePath(pathParts) {
-            if (pathParts.length <= 1) return '/';
-            return '/' + pathParts.slice(1).join('/') + '/';
+        function updateUploadEntry() {
+            const btn = document.getElementById('upload-entry');
+            if (!btn) return;
+            const cfg = window.MIRROR_CONFIG || {};
+            if (!cfg.uploadEnabled) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.style.display = 'inline-flex';
+            const mount = currentPath.length > 0 ? currentPath[0] : '';
+            const dir = currentPath.length > 1 ? '/' + currentPath.slice(1).join('/') : '/';
+            btn.href = '/upload.html?mount=' + encodeURIComponent(mount) + '&path=' + encodeURIComponent(dir);
         }
 
         function renderBreadcrumb() {
             let html = `<span class="breadcrumb-item" onclick="navigateTo([])">根目录</span>`;
-            let current = '';
             currentPath.forEach((part, i) => {
-                current += '/' + part;
                 html += `<span class="breadcrumb-sep">/</span>`;
                 if (i === currentPath.length - 1) {
-                    html += `<span class="breadcrumb-item current">${part}</span>`;
+                    html += `<span class="breadcrumb-item current">${escapeHtml(part)}</span>`;
                 } else {
-                    html += `<span class="breadcrumb-item" onclick="navigateTo([${currentPath.slice(0, i + 1).map(p => "'" + p + "'").join(',')}])">${part}</span>`;
+                    html += `<span class="breadcrumb-item" onclick="navigateTo(${attrArg(currentPath.slice(0, i + 1))})">${escapeHtml(part)}</span>`;
                 }
             });
             document.getElementById('breadcrumb').innerHTML = html;
@@ -149,7 +189,6 @@
         function renderTable(items) {
             const mount = getMountInfo(currentPath);
             const mountIcon = mount ? mount.icon : '📁';
-            const mountName = mount ? mount.name : '目录';
 
             if (currentPath.length === 0) {
                 let html = `
@@ -165,15 +204,15 @@
                 `;
                 MOUNTS.forEach(m => {
                     html += `
-                        <tr class="folder-row" onclick="navigateTo(['${m.name}'])">
+                        <tr class="folder-row" onclick="navigateTo(${attrArg([m.name])})">
                             <td>
                                 <div class="name-cell">
                                     <span class="icon folder-icon">${m.icon}</span>
-                                    <span class="file-name">${m.name}</span>
+                                    <span class="file-name">${escapeHtml(m.name)}</span>
                                 </div>
                             </td>
                             <td class="size">目录</td>
-                            <td class="time">${m.path}</td>
+                            <td class="time">${escapeHtml(m.path)}</td>
                         </tr>
                     `;
                 });
@@ -199,7 +238,7 @@
 
             if (currentPath.length > 1) {
                 html += `
-                    <tr class="folder-row" onclick="navigateTo([${currentPath.slice(0, -1).map(p => "'" + p + "'").join(',')}])">
+                    <tr class="folder-row" onclick="navigateTo(${attrArg(currentPath.slice(0, -1))})">
                         <td>
                             <div class="name-cell">
                                 <span class="icon folder-icon">⬆️</span>
@@ -216,15 +255,16 @@
                 const icon = item.isDir ? '📁' : '📄';
                 const iconClass = item.isDir ? 'folder-icon' : 'file-icon';
                 const rowClass = item.isDir ? 'folder-row' : '';
-                const fullPath = '/' + currentPath.join('/') + '/' + item.name;
+                const fullPath = buildUrl(currentPath.concat(item.name), item.isDir);
+                const safeName = escapeHtml(item.name);
 
                 if (item.isDir) {
                     html += `
-                        <tr class="${rowClass}" onclick="navigateTo([${currentPath.map(p => "'" + p + "'").join(',')}, '${item.name}'])">
+                        <tr class="${rowClass}" onclick="navigateTo(${attrArg(currentPath.concat(item.name))})">
                             <td>
                                 <div class="name-cell">
                                     <span class="icon ${iconClass}">${icon}</span>
-                                    <span class="file-name">${item.name}</span>
+                                    <span class="file-name">${safeName}</span>
                                 </div>
                             </td>
                             <td class="size">-</td>
@@ -237,7 +277,7 @@
                             <td>
                                 <div class="name-cell">
                                     <span class="icon ${iconClass}">${icon}</span>
-                                    <a href="${fullPath}" class="file-name" download="${item.name}" onclick="event.stopPropagation()">${item.name}</a>
+                                    <a href="${escapeHtml(fullPath)}" class="file-name" download="${safeName}" onclick="event.stopPropagation()">${safeName}</a>
                                 </div>
                             </td>
                             <td class="size">-</td>
@@ -255,6 +295,7 @@
             const contentEl = document.getElementById('content');
             contentEl.innerHTML = '<div class="loading">加载中...</div>';
             renderBreadcrumb();
+            updateUploadEntry();
 
             document.getElementById('current-path').textContent = '/' + currentPath.join('/');
 
@@ -265,14 +306,13 @@
             }
 
             try {
-                const baseUrl = getBaseUrl(currentPath);
-                const relativePath = getRelativePath(currentPath);
-                const doc = await fetchDir(baseUrl + relativePath);
+                const url = buildUrl(currentPath, true);
+                const doc = await fetchDir(url);
                 const items = parseDir(doc);
                 document.getElementById('item-count').textContent = items.length;
                 contentEl.innerHTML = renderTable(items);
             } catch (e) {
-                contentEl.innerHTML = `<div class="empty-state"><span class="icon">❌</span><span class="text">无法加载目录: ${e.message}</span></div>`;
+                contentEl.innerHTML = `<div class="empty-state"><span class="icon">❌</span><span class="text">无法加载目录: ${escapeHtml(e.message)}</span></div>`;
             }
         }
 
