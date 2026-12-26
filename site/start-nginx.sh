@@ -6,16 +6,6 @@
 #
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 [ -n "$SCRIPT_DIR" ] || SCRIPT_DIR="$(pwd)"
-IMAGES_BASE="${IMAGES_BASE:-${SCRIPT_DIR}/../images}"
-
-# 依据宿主机 CPU 架构选择 nginx 镜像。
-# 离线包中的 nginx 镜像按架构分别提供，若加载到异构架构镜像会导致：
-#   exec /docker-entrypoint.sh: exec format error
-case "$(uname -m)" in
-    x86_64)        NGINX_ARCH="amd64" ;;
-    aarch64|arm64) NGINX_ARCH="arm64" ;;
-    *)             NGINX_ARCH="" ;;
-esac
 
 STATIC_DIR="${SCRIPT_DIR}/../costrict-static"
 PACKAGES_DIR="${SCRIPT_DIR}/../packages"
@@ -131,28 +121,45 @@ else
     echo "提示: 当前非 root 运行，未调整数据目录属主；若上传返回 403，请以 root 运行或执行 chown -R 101:101 ${PACKAGES_DIR} ${SHENMA_IMAGES_DIR} ${STATIC_DIR}" >&2
 fi
 
-# 候选镜像包，按优先级排列：优先按架构命名，兼容回退到旧的单架构文件名
-CANDIDATE_TARS=()
-[ -n "${NGINX_ARCH}" ] && CANDIDATE_TARS+=("${STATIC_DIR}/nginx-1.31.1-${NGINX_ARCH}.tar")
-CANDIDATE_TARS+=("${STATIC_DIR}/nginx-1.31.1.tar")
-[ -n "${NGINX_ARCH}" ] && CANDIDATE_TARS+=("${IMAGES_BASE}/${NGINX_ARCH}/nginx/nginx-1.31.1.tar")
-CANDIDATE_TARS+=("${IMAGES_BASE}/nginx/nginx-1.31.1.tar")
+# 依据宿主机 CPU 架构选择 nginx 镜像。
+# 离线包中的 nginx 镜像按架构分别提供，若加载到异构架构镜像会导致：
+#   exec /docker-entrypoint.sh: exec format error
+# 本地已存在目标镜像则跳过加载，否则依次尝试候选镜像包
+ensure_nginx_image() {
+    local images_base="${IMAGES_BASE:-${SCRIPT_DIR}/../images}"
+    local image="nginx:1.31.1"
+    local arch=""
+    case "$(uname -m)" in
+        x86_64)        arch="amd64" ;;
+        aarch64|arm64) arch="arm64" ;;
+    esac
+
+    if docker image inspect "${image}" >/dev/null 2>&1; then
+        echo "镜像 ${image} 已存在，跳过加载"
+        return 0
+    fi
+
+    # 候选镜像包，按优先级排列：优先按架构命名，兼容回退到旧的单架构文件名
+    local tars=()
+    [ -n "${arch}" ] && tars+=("${STATIC_DIR}/nginx-1.31.1-${arch}.tar")
+    tars+=("${STATIC_DIR}/nginx-1.31.1.tar")
+    [ -n "${arch}" ] && tars+=("${images_base}/${arch}/nginx/nginx-1.31.1.tar")
+    tars+=("${images_base}/nginx/nginx-1.31.1.tar")
+
+    local tar
+    for tar in "${tars[@]}"; do
+        if [ -f "${tar}" ] && docker load -i "${tar}"; then
+            return 0
+        fi
+    done
+
+    echo "错误: 未找到可用的 nginx 镜像包 (架构: ${arch:-unknown})" >&2
+    exit 1
+}
 
 service docker start
 
-# 跳过从离线包导入 nginx 镜像。
-# loaded=false
-# for tar in "${CANDIDATE_TARS[@]}"; do
-#     if [ -f "${tar}" ] && docker load -i "${tar}"; then
-#         loaded=true
-#         break
-#     fi
-# done
-
-# if [ "${loaded}" != true ]; then
-#     echo "错误: 未找到可用的 nginx 镜像包 (架构: ${NGINX_ARCH:-unknown})" >&2
-#     exit 1
-# fi
+ensure_nginx_image
 
 # --force-recreate 让新的上传配置/用户权限在每次启动时立即生效
 docker compose -f "${SCRIPT_DIR}/docker-compose.yml" up -d --force-recreate
