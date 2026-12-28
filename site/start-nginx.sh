@@ -1,8 +1,36 @@
 #!/bin/bash
 
 #
-#   在本地启动一个nginx，构建一个可供下载包的站点
-#   设置cloud地址为http://localhost即可通过该站点更新软件
+# start-nginx.sh - 启动本地离线包下载/上传镜像站点
+#
+# 作用:
+#   1. 读取 users.json 中的上传配置和用户权限，校验后生成 nginx 运行时配置:
+#        .mirror-runtime/config.js                 前端上传开关与挂载点列表
+#        .mirror-runtime/upload.d/http.conf        client_max_body_size / 临时目录 / log_format
+#        .mirror-runtime/upload.d/<mount>.conf     各挂载点的 WebDAV(PUT) 与 Basic 认证配置
+#        .mirror-runtime/htpasswd/<mount>.htpasswd 各挂载点允许上传的用户与密码哈希
+#   2. 确保 Docker 守护进程已启动并就绪（轮询等待，避免刚启动即调用 docker 失败）。
+#   3. 确保本地存在 nginx:1.31.1 镜像，缺失时按当前 CPU 架构从离线镜像包中加载。
+#   4. 使用 docker-compose.yml 启动(重建) nginx 容器，监听宿主机 80 端口:
+#        http://<host>/               首页 index.html（目录浏览与下载入口）
+#        http://<host>/upload.html    上传页面
+#        http://<host>/costrict/      -> ../packages       (data 目录)
+#        http://<host>/shenma-images/ -> ../images
+#        http://<host>/costrict-static/ -> ../costrict-static
+#
+# 使用方法:
+#   ./start-nginx.sh
+#
+#   - 一般通过同目录的 init.sh 调用（先安装/检测 docker、jq 等依赖再执行本脚本）。
+#   - 需要 root 权限（修改数据目录属主、service docker start）。
+#   - 修改 users.json 后重新执行本脚本即可生效（--force-recreate 重建容器）。
+#   - 依赖: docker、docker compose、jq；无 jq 或 users.json 不合法时直接退出。
+#
+# 环境变量:
+#   SITE_USER_CONFIG  用户配置文件路径，默认 ./users.json
+#   IMAGES_BASE       离线镜像包基目录，默认 ../images（备选查找路径）
+#
+# 详细说明见同目录 README.md。
 #
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 [ -n "$SCRIPT_DIR" ] || SCRIPT_DIR="$(pwd)"
@@ -157,7 +185,31 @@ ensure_nginx_image() {
     exit 1
 }
 
-service docker start
+ensure_docker_running() {
+    if docker info >/dev/null 2>&1; then
+        return 0
+    fi
+
+    if command -v service >/dev/null 2>&1; then
+        service docker start >/dev/null 2>&1 || true
+    elif command -v systemctl >/dev/null 2>&1; then
+        systemctl start docker >/dev/null 2>&1 || true
+    fi
+
+    # service docker start 返回时守护进程往往尚未就绪，需轮询等待
+    local i
+    for i in $(seq 1 30); do
+        if docker info >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 1
+    done
+
+    echo "错误: Docker 守护进程未就绪，请检查 docker 服务状态" >&2
+    exit 1
+}
+
+ensure_docker_running
 
 ensure_nginx_image
 
